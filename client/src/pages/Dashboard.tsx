@@ -1,0 +1,315 @@
+/**
+ * WealthCare 360 — Main Dashboard
+ * Design: Obsidian Premium — composite view of financial + wellness
+ * Staggered card entrance, count-up numbers, bottom nav
+ */
+import { useState } from "react";
+import { useLocation } from "wouter";
+import { motion } from "framer-motion";
+import {
+  Bell, Search, TrendingUp, TrendingDown, Zap, Heart,
+  Target, BarChart2, Activity, Users, BookOpen, Briefcase,
+  Leaf, Star, ChevronRight, Plus, Home, PieChart, User
+} from "lucide-react";
+import { AreaChart, Area, ResponsiveContainer, Tooltip } from "recharts";
+
+const LOGO_URL = "https://d2xsxph8kpxj0f.cloudfront.net/310519663371093544/kc2fNgVHt3C36CX4a6MXzp/WealthCare-Logoofficial_e83533c9.png";
+
+const spendingData = [
+  { day: "Mon", value: 1200 }, { day: "Tue", value: 1800 }, { day: "Wed", value: 1400 },
+  { day: "Thu", value: 2200 }, { day: "Fri", value: 1900 }, { day: "Sat", value: 2800 }, { day: "Sun", value: 2400 },
+];
+
+const WELLNESS_DIMS = [
+  { id: "physical", label: "Physical", score: 78, icon: Activity, color: "#3B82F6", bg: "rgba(59,130,246,0.15)" },
+  { id: "financial", label: "Financial", score: 82, icon: TrendingUp, color: "#10B981", bg: "rgba(16,185,129,0.15)" },
+  { id: "emotional", label: "Emotional", score: 65, icon: Heart, color: "#F59E0B", bg: "rgba(245,158,11,0.15)" },
+  { id: "social", label: "Social", score: 72, icon: Users, color: "#EC4899", bg: "rgba(236,72,153,0.15)" },
+  { id: "intellectual", label: "Intellectual", score: 88, icon: BookOpen, color: "#8B5CF6", bg: "rgba(139,92,246,0.15)" },
+  { id: "occupational", label: "Occupational", score: 70, icon: Briefcase, color: "#F97316", bg: "rgba(249,115,22,0.15)" },
+  { id: "environmental", label: "Environmental", score: 60, icon: Leaf, color: "#22C55E", bg: "rgba(34,197,94,0.15)" },
+  { id: "spiritual", label: "Spiritual", score: 75, icon: Star, color: "#A78BFA", bg: "rgba(167,139,250,0.15)" },
+];
+
+const RECENT_TRANSACTIONS = [
+  { name: "Whole Foods Market", amount: -84.32, category: "Food", time: "2h ago", icon: "🛒" },
+  { name: "Salary Deposit", amount: 4200.00, category: "Income", time: "Yesterday", icon: "💼" },
+  { name: "Netflix", amount: -15.99, category: "Entertainment", time: "2d ago", icon: "🎬" },
+  { name: "Planet Fitness", amount: -24.99, category: "Health", time: "3d ago", icon: "💪" },
+];
+
+const ACTIVE_GOALS = [
+  { label: "Emergency Fund", progress: 80, target: "$10,000", current: "$8,000", color: "#F5A623" },
+  { label: "Morning Workout", progress: 65, target: "30 days", current: "19 days", color: "#3B82F6" },
+  { label: "Mindfulness", progress: 45, target: "60 days", current: "27 days", color: "#A78BFA" },
+];
+
+export default function Dashboard() {
+  const [, setLocation] = useLocation();
+  const [activeTab, setActiveTab] = useState("home");
+
+  const overallScore = Math.round(WELLNESS_DIMS.reduce((s, d) => s + d.score, 0) / WELLNESS_DIMS.length);
+
+  return (
+    <div className="min-h-screen flex items-center justify-center" style={{ background: "#050810" }}>
+      <div className="absolute inset-0" style={{ background: "radial-gradient(ellipse 100% 40% at 50% 0%, rgba(91,95,239,0.08) 0%, transparent 60%)" }} />
+
+      <div className="phone-frame relative z-10" style={{ background: "#0A0E1A" }}>
+        <div className="screen flex flex-col" style={{ height: 844 }}>
+
+          {/* Scrollable content */}
+          <div className="flex-1 overflow-y-auto" style={{ scrollbarWidth: "none", paddingBottom: 80 }}>
+
+            {/* Header */}
+            <div className="px-5 pt-14 pb-4 flex items-center justify-between animate-slide-up-1">
+              <div>
+                <p className="text-white/40 text-xs font-medium" style={{ fontFamily: "'DM Sans', sans-serif" }}>Good morning,</p>
+                <h1 className="text-white font-extrabold" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 22, letterSpacing: "-0.02em" }}>
+                  Alex Morgan 👋
+                </h1>
+              </div>
+              <div className="flex items-center gap-2">
+                <button className="w-9 h-9 rounded-full flex items-center justify-center" style={{ background: "rgba(255,255,255,0.06)" }}>
+                  <Search size={16} color="rgba(255,255,255,0.6)" />
+                </button>
+                <button className="w-9 h-9 rounded-full flex items-center justify-center relative" style={{ background: "rgba(255,255,255,0.06)" }}>
+                  <Bell size={16} color="rgba(255,255,255,0.6)" />
+                  <div className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full" style={{ background: "#5B5FEF" }} />
+                </button>
+              </div>
+            </div>
+
+            {/* Overall Wellness Score Card */}
+            <div className="px-5 animate-slide-up-2">
+              <div className="rounded-3xl p-5 relative overflow-hidden" style={{ background: "linear-gradient(135deg, #1B1F4B 0%, #0F1535 100%)", border: "1px solid rgba(91,95,239,0.2)" }}>
+                {/* Glow */}
+                <div className="absolute -top-8 -right-8 w-32 h-32 rounded-full" style={{ background: "radial-gradient(circle, rgba(91,95,239,0.3) 0%, transparent 70%)" }} />
+
+                <div className="flex items-start justify-between relative z-10">
+                  <div>
+                    <p className="section-label mb-1">Overall Wellness Score</p>
+                    <div className="flex items-end gap-2">
+                      <span className="text-white font-extrabold display-number" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 48, letterSpacing: "-0.04em", lineHeight: 1 }}>
+                        {overallScore}
+                      </span>
+                      <span className="text-white/40 text-lg mb-1">/100</span>
+                    </div>
+                    <div className="flex items-center gap-1 mt-1">
+                      <TrendingUp size={12} color="#00C896" />
+                      <span className="text-xs font-semibold" style={{ color: "#00C896", fontFamily: "'DM Sans', sans-serif" }}>+4 pts this month</span>
+                    </div>
+                  </div>
+
+                  {/* Mini radar */}
+                  <div className="w-20 h-20 relative">
+                    <svg viewBox="0 0 80 80" className="w-full h-full">
+                      <polygon points="40,5 65,20 75,48 60,72 20,72 5,48 15,20" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="1" />
+                      <polygon points="40,5 65,20 75,48 60,72 20,72 5,48 15,20" fill="rgba(91,95,239,0.15)" stroke="rgba(91,95,239,0.5)" strokeWidth="1.5" transform="scale(0.75) translate(13,13)" />
+                    </svg>
+                  </div>
+                </div>
+
+                {/* Spending chart */}
+                <div className="mt-4 relative z-10">
+                  <div className="flex items-center justify-between mb-2">
+                    <p className="text-white/50 text-xs font-semibold" style={{ fontFamily: "'DM Sans', sans-serif" }}>Weekly Spending</p>
+                    <p className="text-white/80 text-xs font-bold display-number" style={{ fontFamily: "'DM Mono', monospace" }}>$2,847</p>
+                  </div>
+                  <div style={{ height: 48 }}>
+                    <ResponsiveContainer width="100%" height="100%">
+                      <AreaChart data={spendingData} margin={{ top: 0, right: 0, bottom: 0, left: 0 }}>
+                        <defs>
+                          <linearGradient id="spendGrad" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stopColor="#5B5FEF" stopOpacity={0.4} />
+                            <stop offset="100%" stopColor="#5B5FEF" stopOpacity={0} />
+                          </linearGradient>
+                        </defs>
+                        <Area type="monotone" dataKey="value" stroke="#818CF8" strokeWidth={2} fill="url(#spendGrad)" dot={false} />
+                        <Tooltip
+                          contentStyle={{ background: "#1C2333", border: "none", borderRadius: 8, fontSize: 11, color: "white" }}
+                          formatter={(v: number) => [`$${v.toLocaleString()}`, ""]}
+                          labelStyle={{ display: "none" }}
+                        />
+                      </AreaChart>
+                    </ResponsiveContainer>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Quick stats row */}
+            <div className="px-5 mt-4 grid grid-cols-3 gap-3 animate-slide-up-3">
+              {[
+                { label: "Balance", value: "$24,850", change: "+2.4%", up: true, color: "#00C896" },
+                { label: "Savings", value: "$8,200", change: "+$400", up: true, color: "#5B5FEF" },
+                { label: "Spent", value: "$2,847", change: "-8%", up: false, color: "#F5A623" },
+              ].map((stat) => (
+                <div key={stat.label} className="rounded-2xl p-3" style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.06)" }}>
+                  <p className="text-white/40 text-xs mb-1" style={{ fontFamily: "'DM Sans', sans-serif" }}>{stat.label}</p>
+                  <p className="text-white font-bold display-number text-sm" style={{ fontFamily: "'DM Mono', monospace" }}>{stat.value}</p>
+                  <div className="flex items-center gap-0.5 mt-0.5">
+                    {stat.up ? <TrendingUp size={10} color={stat.color} /> : <TrendingDown size={10} color={stat.color} />}
+                    <span className="text-xs font-semibold" style={{ color: stat.color, fontFamily: "'DM Sans', sans-serif", fontSize: 10 }}>{stat.change}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Wellness Dimensions */}
+            <div className="px-5 mt-5 animate-slide-up-4">
+              <div className="flex items-center justify-between mb-3">
+                <h2 className="text-white font-bold" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 16 }}>Wellness Dimensions</h2>
+                <button className="text-xs font-semibold flex items-center gap-1" style={{ color: "#818CF8", fontFamily: "'DM Sans', sans-serif" }} onClick={() => setLocation("/wellness")}>
+                  View All <ChevronRight size={12} />
+                </button>
+              </div>
+              <div className="grid grid-cols-4 gap-2">
+                {WELLNESS_DIMS.map((dim) => {
+                  const Icon = dim.icon;
+                  return (
+                    <motion.button
+                      key={dim.id}
+                      whileTap={{ scale: 0.93 }}
+                      onClick={() => setLocation("/wellness")}
+                      className="flex flex-col items-center gap-1.5 p-3 rounded-2xl"
+                      style={{ background: dim.bg, border: `1px solid ${dim.color}22` }}
+                    >
+                      <Icon size={18} color={dim.color} />
+                      <span className="text-white font-bold display-number" style={{ fontFamily: "'DM Mono', monospace", fontSize: 13 }}>{dim.score}</span>
+                      <span className="text-white/50 text-center leading-tight" style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 9 }}>{dim.label}</span>
+                    </motion.button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Active Goals */}
+            <div className="px-5 mt-5 animate-slide-up-5">
+              <div className="flex items-center justify-between mb-3">
+                <h2 className="text-white font-bold" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 16 }}>Active Goals</h2>
+                <button className="w-7 h-7 rounded-full flex items-center justify-center" style={{ background: "rgba(91,95,239,0.2)" }}>
+                  <Plus size={14} color="#818CF8" />
+                </button>
+              </div>
+              <div className="flex flex-col gap-3">
+                {ACTIVE_GOALS.map((goal) => (
+                  <div key={goal.label} className="rounded-2xl p-4" style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.06)" }}>
+                    <div className="flex items-center justify-between mb-2">
+                      <div className="flex items-center gap-2">
+                        <Target size={14} color={goal.color} />
+                        <span className="text-white/80 text-sm font-semibold" style={{ fontFamily: "'DM Sans', sans-serif" }}>{goal.label}</span>
+                      </div>
+                      <span className="text-white/40 text-xs" style={{ fontFamily: "'DM Mono', monospace" }}>{goal.current} / {goal.target}</span>
+                    </div>
+                    <div className="h-1.5 rounded-full overflow-hidden" style={{ background: "rgba(255,255,255,0.08)" }}>
+                      <motion.div
+                        className="h-full rounded-full"
+                        style={{ background: `linear-gradient(90deg, ${goal.color}, ${goal.color}99)` }}
+                        initial={{ width: 0 }}
+                        animate={{ width: `${goal.progress}%` }}
+                        transition={{ duration: 1, delay: 0.3, ease: "easeOut" }}
+                      />
+                    </div>
+                    <p className="text-right text-xs mt-1 font-semibold" style={{ color: goal.color, fontFamily: "'DM Mono', monospace" }}>{goal.progress}%</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Recent Transactions */}
+            <div className="px-5 mt-5 animate-slide-up-6">
+              <div className="flex items-center justify-between mb-3">
+                <h2 className="text-white font-bold" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 16 }}>Recent Transactions</h2>
+                <button className="text-xs font-semibold flex items-center gap-1" style={{ color: "#818CF8", fontFamily: "'DM Sans', sans-serif" }} onClick={() => setLocation("/financial")}>
+                  See All <ChevronRight size={12} />
+                </button>
+              </div>
+              <div className="flex flex-col gap-2">
+                {RECENT_TRANSACTIONS.map((tx) => (
+                  <div key={tx.name} className="flex items-center gap-3 p-3 rounded-2xl" style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.04)" }}>
+                    <div className="w-10 h-10 rounded-xl flex items-center justify-center text-lg flex-shrink-0" style={{ background: "rgba(255,255,255,0.06)" }}>
+                      {tx.icon}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-white/80 text-sm font-semibold truncate" style={{ fontFamily: "'DM Sans', sans-serif" }}>{tx.name}</p>
+                      <p className="text-white/35 text-xs" style={{ fontFamily: "'DM Sans', sans-serif" }}>{tx.category} · {tx.time}</p>
+                    </div>
+                    <span
+                      className="font-bold display-number text-sm flex-shrink-0"
+                      style={{
+                        fontFamily: "'DM Mono', monospace",
+                        color: tx.amount > 0 ? "#00C896" : "rgba(255,255,255,0.7)",
+                      }}
+                    >
+                      {tx.amount > 0 ? "+" : ""}{tx.amount.toFixed(2)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Today's Insights */}
+            <div className="px-5 mt-5 mb-4">
+              <div className="rounded-3xl p-5 relative overflow-hidden" style={{ background: "linear-gradient(135deg, #0A2A1A 0%, #061A10 100%)", border: "1px solid rgba(0,200,150,0.2)" }}>
+                <div className="absolute -top-6 -right-6 w-24 h-24 rounded-full" style={{ background: "radial-gradient(circle, rgba(0,200,150,0.2) 0%, transparent 70%)" }} />
+                <div className="flex items-start gap-3 relative z-10">
+                  <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: "rgba(0,200,150,0.2)" }}>
+                    <Zap size={18} color="#00C896" />
+                  </div>
+                  <div>
+                    <p className="section-label mb-1" style={{ color: "#00C896" }}>AI Insight of the Day</p>
+                    <p className="text-white/80 text-sm leading-relaxed" style={{ fontFamily: "'DM Sans', sans-serif" }}>
+                      You're 80% toward your emergency fund goal. Redirecting your daily coffee budget ($6/day) would get you there in <span className="text-emerald-400 font-bold">33 days</span>.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Bottom Navigation */}
+          <div className="bottom-nav absolute bottom-0 left-0 right-0 flex items-center justify-around px-4 py-3">
+            {[
+              { id: "home", icon: Home, label: "Home", route: "/dashboard" },
+              { id: "financial", icon: PieChart, label: "Finance", route: "/financial" },
+              { id: "add", icon: Plus, label: "", route: null },
+              { id: "wellness", icon: Activity, label: "Wellness", route: "/wellness" },
+              { id: "profile", icon: User, label: "Profile", route: null },
+            ].map((tab) => {
+              const Icon = tab.icon;
+              const isAdd = tab.id === "add";
+              const isActive = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  onClick={() => {
+                    setActiveTab(tab.id);
+                    if (tab.route) setLocation(tab.route);
+                  }}
+                  className={`flex flex-col items-center gap-1 ${isAdd ? "" : "min-w-[48px]"}`}
+                >
+                  {isAdd ? (
+                    <div className="w-12 h-12 rounded-full flex items-center justify-center -mt-6 shadow-lg" style={{ background: "linear-gradient(135deg, #5B5FEF, #818CF8)", boxShadow: "0 8px 24px rgba(91,95,239,0.5)" }}>
+                      <Plus size={22} color="white" />
+                    </div>
+                  ) : (
+                    <>
+                      <div className={`w-6 h-6 flex items-center justify-center`}>
+                        <Icon size={20} color={isActive ? "#818CF8" : "rgba(255,255,255,0.35)"} />
+                      </div>
+                      {tab.label && (
+                        <span className="text-xs font-medium" style={{ color: isActive ? "#818CF8" : "rgba(255,255,255,0.35)", fontFamily: "'DM Sans', sans-serif", fontSize: 10 }}>
+                          {tab.label}
+                        </span>
+                      )}
+                    </>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
