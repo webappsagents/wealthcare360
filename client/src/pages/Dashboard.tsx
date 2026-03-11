@@ -9,9 +9,10 @@ import { motion } from "framer-motion";
 import {
   Bell, Search, TrendingUp, TrendingDown, Zap, Heart,
   Target, BarChart2, Activity, Users, BookOpen, Briefcase,
-  Leaf, Star, ChevronRight, Plus, Home, PieChart, User
+  Leaf, Star, ChevronRight, Plus, Home, PieChart, User, Sparkles, DollarSign
 } from "lucide-react";
 import { AreaChart, Area, ResponsiveContainer, Tooltip } from "recharts";
+import { useTimeTheme } from "@/contexts/TimeThemeContext";
 
 const LOGO_URL = "https://d2xsxph8kpxj0f.cloudfront.net/310519663371093544/kc2fNgVHt3C36CX4a6MXzp/WealthCare-Logoofficial_e83533c9.png";
 
@@ -21,14 +22,14 @@ const spendingData = [
 ];
 
 const WELLNESS_DIMS = [
-  { id: "physical", label: "Physical", score: 78, icon: Activity, color: "#3B82F6", bg: "rgba(59,130,246,0.15)" },
-  { id: "financial", label: "Financial", score: 82, icon: TrendingUp, color: "#10B981", bg: "rgba(16,185,129,0.15)" },
-  { id: "emotional", label: "Emotional", score: 65, icon: Heart, color: "#F59E0B", bg: "rgba(245,158,11,0.15)" },
-  { id: "social", label: "Social", score: 72, icon: Users, color: "#EC4899", bg: "rgba(236,72,153,0.15)" },
-  { id: "intellectual", label: "Intellectual", score: 88, icon: BookOpen, color: "#8B5CF6", bg: "rgba(139,92,246,0.15)" },
-  { id: "occupational", label: "Occupational", score: 70, icon: Briefcase, color: "#F97316", bg: "rgba(249,115,22,0.15)" },
-  { id: "environmental", label: "Environmental", score: 60, icon: Leaf, color: "#22C55E", bg: "rgba(34,197,94,0.15)" },
-  { id: "spiritual", label: "Spiritual", score: 75, icon: Star, color: "#A78BFA", bg: "rgba(167,139,250,0.15)" },
+  { id: "physical",      label: "Physical",      score: 78, icon: Activity,    color: "#3B82F6", bg: "rgba(59,130,246,0.15)" },
+  { id: "financial",    label: "Financial",    score: 85, icon: DollarSign,  color: "#10B981", bg: "rgba(16,185,129,0.15)" },
+  { id: "emotional",   label: "Emotional",   score: 72, icon: Heart,       color: "#F59E0B", bg: "rgba(245,158,11,0.15)" },
+  { id: "social",      label: "Social",      score: 68, icon: Users,       color: "#EC4899", bg: "rgba(236,72,153,0.15)" },
+  { id: "intellectual",label: "Intellectual",score: 90, icon: BookOpen,    color: "#8B5CF6", bg: "rgba(139,92,246,0.15)" },
+  { id: "occupational",label: "Occupational",score: 75, icon: Briefcase,   color: "#F97316", bg: "rgba(249,115,22,0.15)" },
+  { id: "environmental",label:"Environmental",score: 82, icon: Leaf,        color: "#22C55E", bg: "rgba(34,197,94,0.15)" },
+  { id: "spiritual",   label: "Spiritual",   score: 70, icon: Sparkles,    color: "#A78BFA", bg: "rgba(167,139,250,0.15)" },
 ];
 
 const RECENT_TRANSACTIONS = [
@@ -44,18 +45,39 @@ const ACTIVE_GOALS = [
   { label: "Mindfulness", progress: 45, target: "60 days", current: "27 days", color: "#A78BFA" },
 ];
 
+function getGreeting(hour: number) {
+  if (hour < 5)  return "Good Night";
+  if (hour < 12) return "Good Morning";
+  if (hour < 17) return "Good Afternoon";
+  if (hour < 21) return "Good Evening";
+  return "Good Night";
+}
+
 export default function Dashboard() {
   const [, setLocation] = useLocation();
   const [activeTab, setActiveTab] = useState("home");
+  const theme = useTimeTheme();
+  const isDark = theme.isDark;
 
   const overallScore = Math.round(WELLNESS_DIMS.reduce((s, d) => s + d.score, 0) / WELLNESS_DIMS.length);
 
-  return (
-    <div className="min-h-screen flex items-center justify-center" style={{ background: "#050810" }}>
-      <div className="absolute inset-0" style={{ background: "radial-gradient(ellipse 100% 40% at 50% 0%, rgba(91,95,239,0.08) 0%, transparent 60%)" }} />
+  const bgStyle = isDark
+    ? { background: theme.gradient, transition: "background 4s ease" }
+    : { background: theme.gradient, transition: "background 4s ease" };
 
-      <div className="phone-frame relative z-10" style={{ background: "#0A0E1A" }}>
-        <div className="screen flex flex-col" style={{ height: 844 }}>
+  const cardBg = isDark ? "rgba(255,255,255,0.06)" : "rgba(255,255,255,0.65)";
+  const cardBorder = isDark ? "rgba(255,255,255,0.08)" : "rgba(100,160,220,0.18)";
+  const textPrimary = theme.textPrimary;
+  const textSecondary = theme.textSecondary;
+
+  return (
+    <div className="min-h-screen flex items-center justify-center" style={{ background: isDark ? "#020818" : "#C8E8FA" }}>
+      <div className="absolute inset-0" style={{ background: isDark ? "radial-gradient(ellipse 100% 40% at 50% 0%, rgba(91,95,239,0.08) 0%, transparent 60%)" : "none" }} />
+
+      <div className="phone-frame relative z-10">
+        {/* Sky background */}
+        <div className="absolute inset-0 rounded-[44px] overflow-hidden" style={bgStyle} />
+        <div className="screen flex flex-col relative z-10" style={{ height: 844 }}>
 
           {/* Scrollable content */}
           <div className="flex-1 overflow-y-auto" style={{ scrollbarWidth: "none", paddingBottom: 80 }}>
@@ -63,18 +85,18 @@ export default function Dashboard() {
             {/* Header */}
             <div className="px-5 pt-14 pb-4 flex items-center justify-between animate-slide-up-1">
               <div>
-                <p className="text-white/40 text-xs font-medium" style={{ fontFamily: "'DM Sans', sans-serif" }}>Good morning,</p>
-                <h1 className="text-white font-extrabold" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 22, letterSpacing: "-0.02em" }}>
-                  Alex Morgan 👋
+                <p className="text-xs font-medium" style={{ fontFamily: "'DM Sans', sans-serif", color: textSecondary }}>{getGreeting(theme.hour)},</p>
+                <h1 className="font-extrabold" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 22, letterSpacing: "-0.02em", color: textPrimary }}>
+                  Jordan Davis 👋
                 </h1>
               </div>
               <div className="flex items-center gap-2">
-                <button className="w-9 h-9 rounded-full flex items-center justify-center" style={{ background: "rgba(255,255,255,0.06)" }}>
-                  <Search size={16} color="rgba(255,255,255,0.6)" />
+                <button className="w-9 h-9 rounded-full flex items-center justify-center" style={{ background: cardBg, border: `1px solid ${cardBorder}` }}>
+                  <Search size={16} color={textSecondary} />
                 </button>
-                <button className="w-9 h-9 rounded-full flex items-center justify-center relative" style={{ background: "rgba(255,255,255,0.06)" }}>
-                  <Bell size={16} color="rgba(255,255,255,0.6)" />
-                  <div className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full" style={{ background: "#5B5FEF" }} />
+                <button className="w-9 h-9 rounded-full flex items-center justify-center relative" style={{ background: cardBg, border: `1px solid ${cardBorder}` }} onClick={() => setLocation("/notifications")}>
+                  <Bell size={16} color={textSecondary} />
+                  <div className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full" style={{ background: "#EF4444" }} />
                 </button>
               </div>
             </div>
@@ -170,7 +192,7 @@ export default function Dashboard() {
                     <motion.button
                       key={dim.id}
                       whileTap={{ scale: 0.93 }}
-                      onClick={() => setLocation("/wellness")}
+                      onClick={() => setLocation(`/wellness/${dim.id}`)}
                       className="flex flex-col items-center gap-1.5 p-3 rounded-2xl"
                       style={{ background: dim.bg, border: `1px solid ${dim.color}22` }}
                     >
@@ -193,11 +215,11 @@ export default function Dashboard() {
               </div>
               <div className="flex flex-col gap-3">
                 {ACTIVE_GOALS.map((goal) => (
-                  <div key={goal.label} className="rounded-2xl p-4" style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.06)" }}>
+                  <div key={goal.label} className="rounded-2xl p-4" style={{ background: cardBg, border: `1px solid ${cardBorder}` }}>
                     <div className="flex items-center justify-between mb-2">
                       <div className="flex items-center gap-2">
                         <Target size={14} color={goal.color} />
-                        <span className="text-white/80 text-sm font-semibold" style={{ fontFamily: "'DM Sans', sans-serif" }}>{goal.label}</span>
+                        <span className="text-sm font-semibold" style={{ fontFamily: "'DM Sans', sans-serif", color: textPrimary }}>{goal.label}</span>
                       </div>
                       <span className="text-white/40 text-xs" style={{ fontFamily: "'DM Mono', monospace" }}>{goal.current} / {goal.target}</span>
                     </div>
