@@ -12,7 +12,7 @@ import { useGoals, WellnessDimension as WDType } from "@/contexts/GoalsContext";
 import {
   ArrowLeft, TrendingUp, CheckCircle, Target,
   Plus, Activity, BookOpen, Heart,
-  Users, Briefcase, Leaf, Sparkles, DollarSign, Zap, ChevronRight
+  Users, Briefcase, Leaf, Sparkles, DollarSign, Zap, ChevronRight, Link2
 } from "lucide-react";
 
 // ─── Dimension definitions ────────────────────────────────────────────────────
@@ -340,6 +340,24 @@ export default function WellnessDimension() {
             ))}
           </div>
         </div>
+
+        {/* Connect Bank button — Financial only */}
+        {slug === "financial" && (
+          <button
+            onClick={() => setLocation("/bank-connect")}
+            className="w-full flex items-center gap-3 rounded-2xl p-4 mb-5 transition-all active:scale-98"
+            style={{ background: "rgba(255,255,255,0.12)", border: "1.5px solid rgba(255,255,255,0.2)" }}
+          >
+            <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: "rgba(16,185,129,0.25)" }}>
+              <Link2 size={18} color="#10B981" />
+            </div>
+            <div className="flex-1 text-left">
+              <p style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 14, fontWeight: 700, color: "white" }}>Connect Your Bank</p>
+              <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 12, color: "rgba(255,255,255,0.55)" }}>Securely link accounts via Plaid</p>
+            </div>
+            <ChevronRight size={16} color="rgba(255,255,255,0.4)" />
+          </button>
+        )}
 
         {/* Today's Activities */}
         <div className="flex items-center justify-between mb-3">

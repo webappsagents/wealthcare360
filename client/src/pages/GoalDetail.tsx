@@ -1,16 +1,132 @@
 /**
  * WealthCare 360 — Goal Detail Screen
- * Shows full goal info, animated progress ring, activity log, and log-progress CTA.
- * Color-coded to the goal's dimension.
+ * Shows full goal info, animated progress ring, activity log, log-progress CTA.
+ * Features: confetti celebration at 100%, edit pencil button, delete confirm.
  */
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useLocation, useParams } from "wouter";
 import {
-  ChevronLeft, Trash2, Plus, Sparkles, Check, TrendingUp, Calendar, Target,
+  ChevronLeft, Trash2, Plus, Sparkles, Check, TrendingUp, Calendar, Target, Pencil,
 } from "lucide-react";
 import { useGoals, DIMENSION_COLORS, DIMENSION_ICONS } from "@/contexts/GoalsContext";
 import AppShell from "@/components/AppShell";
+
+// ── Confetti particle type ──
+interface Particle {
+  id: number;
+  x: number;
+  y: number;
+  color: string;
+  size: number;
+  vx: number;
+  vy: number;
+  rotation: number;
+  rotationSpeed: number;
+  shape: "rect" | "circle" | "star";
+  opacity: number;
+}
+
+// ── Canvas Confetti Component ──
+function ConfettiCanvas({ active, color }: { active: boolean; color: string }) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const particlesRef = useRef<Particle[]>([]);
+  const animFrameRef = useRef<number>(0);
+
+  const CONFETTI_COLORS = [
+    color, "#FFD700", "#FF6B9D", "#00E5FF", "#B9FF66", "#FF9F43", "#A29BFE", "#FFFFFF",
+  ];
+
+  useEffect(() => {
+    if (!active) return;
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    canvas.width = canvas.offsetWidth;
+    canvas.height = canvas.offsetHeight;
+
+    // Spawn burst of particles from center-top
+    const particles: Particle[] = [];
+    for (let i = 0; i < 120; i++) {
+      const angle = (Math.random() * Math.PI * 2);
+      const speed = 4 + Math.random() * 10;
+      particles.push({
+        id: i,
+        x: canvas.width / 2 + (Math.random() - 0.5) * 80,
+        y: canvas.height * 0.35,
+        color: CONFETTI_COLORS[Math.floor(Math.random() * CONFETTI_COLORS.length)],
+        size: 5 + Math.random() * 8,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - 6,
+        rotation: Math.random() * 360,
+        rotationSpeed: (Math.random() - 0.5) * 12,
+        shape: ["rect", "circle", "star"][Math.floor(Math.random() * 3)] as "rect" | "circle" | "star",
+        opacity: 1,
+      });
+    }
+    particlesRef.current = particles;
+
+    function drawStar(ctx: CanvasRenderingContext2D, x: number, y: number, r: number) {
+      ctx.beginPath();
+      for (let i = 0; i < 5; i++) {
+        const a = (i * 4 * Math.PI) / 5 - Math.PI / 2;
+        const b = (i * 4 * Math.PI) / 5 + (2 * Math.PI) / 5 - Math.PI / 2;
+        ctx.lineTo(x + r * Math.cos(a), y + r * Math.sin(a));
+        ctx.lineTo(x + (r / 2) * Math.cos(b), y + (r / 2) * Math.sin(b));
+      }
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    function animate() {
+      if (!canvas || !ctx) return;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      let alive = 0;
+      for (const p of particlesRef.current) {
+        if (p.opacity <= 0) continue;
+        alive++;
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.25; // gravity
+        p.vx *= 0.99;
+        p.rotation += p.rotationSpeed;
+        p.opacity -= 0.008;
+
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.opacity);
+        ctx.fillStyle = p.color;
+        ctx.translate(p.x, p.y);
+        ctx.rotate((p.rotation * Math.PI) / 180);
+        if (p.shape === "rect") {
+          ctx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2);
+        } else if (p.shape === "circle") {
+          ctx.beginPath();
+          ctx.arc(0, 0, p.size / 2, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          drawStar(ctx, 0, 0, p.size / 2);
+        }
+        ctx.restore();
+      }
+      if (alive > 0) {
+        animFrameRef.current = requestAnimationFrame(animate);
+      }
+    }
+    animFrameRef.current = requestAnimationFrame(animate);
+    return () => cancelAnimationFrame(animFrameRef.current);
+  }, [active]);
+
+  if (!active) return null;
+  return (
+    <canvas
+      ref={canvasRef}
+      className="absolute inset-0 w-full h-full pointer-events-none z-40"
+      style={{ borderRadius: "inherit" }}
+    />
+  );
+}
 
 export default function GoalDetail() {
   const params = useParams<{ id: string }>();
@@ -24,6 +140,8 @@ export default function GoalDetail() {
   const [logIncrement, setLogIncrement] = useState("1");
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [justLogged, setJustLogged] = useState(false);
+  const [showCelebration, setShowCelebration] = useState(false);
+  const [confettiActive, setConfettiActive] = useState(false);
 
   if (!goal) {
     return (
@@ -40,7 +158,6 @@ export default function GoalDetail() {
     );
   }
 
-  // goal is guaranteed non-null from here
   const safeGoal = goal;
   const color = DIMENSION_COLORS[safeGoal.dimension];
   const icon = DIMENSION_ICONS[goal.dimension];
@@ -48,7 +165,6 @@ export default function GoalDetail() {
   const progress = Math.min(Math.round((goal.currentValue / goal.targetValue) * 100), 100);
   const daysLeft = Math.max(0, Math.ceil((new Date(goal.deadline + "T00:00:00").getTime() - Date.now()) / 86400000));
 
-  // SVG progress ring
   const RADIUS = 54;
   const CIRC = 2 * Math.PI * RADIUS;
   const strokeDash = (progress / 100) * CIRC;
@@ -56,12 +172,30 @@ export default function GoalDetail() {
   function handleLog() {
     const inc = parseFloat(logIncrement);
     if (isNaN(inc) || inc <= 0) return;
+    const newValue = Math.min(goal!.currentValue + inc, goal!.targetValue);
+    const willComplete = newValue >= goal!.targetValue && !goal!.completed;
+
     logActivity(goal!.id, logNote.trim() || "Progress logged", 20, inc);
     setShowLogModal(false);
     setLogNote("");
     setLogIncrement("1");
-    setJustLogged(true);
-    setTimeout(() => setJustLogged(false), 2000);
+
+    if (willComplete) {
+      // Trigger celebration after a brief delay for the modal to close
+      setTimeout(() => {
+        setShowCelebration(true);
+        setConfettiActive(true);
+        // Auto-dismiss after 4 seconds and navigate back
+        setTimeout(() => {
+          setShowCelebration(false);
+          setConfettiActive(false);
+          setTimeout(() => setLocation(`/wellness/${goal!.dimension}`), 400);
+        }, 4000);
+      }, 300);
+    } else {
+      setJustLogged(true);
+      setTimeout(() => setJustLogged(false), 2000);
+    }
   }
 
   function handleDelete() {
@@ -89,13 +223,24 @@ export default function GoalDetail() {
               {dimLabel.toUpperCase()} GOAL
             </p>
           </div>
-          <button
-            onClick={() => setShowDeleteConfirm(true)}
-            className="w-9 h-9 rounded-full flex items-center justify-center"
-            style={{ background: "rgba(239,68,68,0.12)", border: "1px solid rgba(239,68,68,0.2)" }}
-          >
-            <Trash2 size={15} color="#EF4444" />
-          </button>
+          <div className="flex items-center gap-2">
+            {/* Edit pencil button */}
+            <button
+              onClick={() => setLocation(`/goals/${goal.id}/edit`)}
+              className="w-9 h-9 rounded-full flex items-center justify-center"
+              style={{ background: `${color}20`, border: `1px solid ${color}40` }}
+            >
+              <Pencil size={14} color={color} />
+            </button>
+            {/* Delete button */}
+            <button
+              onClick={() => setShowDeleteConfirm(true)}
+              className="w-9 h-9 rounded-full flex items-center justify-center"
+              style={{ background: "rgba(239,68,68,0.12)", border: "1px solid rgba(239,68,68,0.2)" }}
+            >
+              <Trash2 size={14} color="#EF4444" />
+            </button>
+          </div>
         </div>
 
         {/* Goal title + icon */}
@@ -135,11 +280,11 @@ export default function GoalDetail() {
               />
             </svg>
             <div className="absolute inset-0 flex flex-col items-center justify-center">
-              <span style={{ fontFamily: "'DM Mono', monospace", fontSize: 28, fontWeight: 700, color: "white" }}>
+              <span style={{ fontFamily: "'DM Mono', monospace", fontSize: 28, fontWeight: 700, color: progress === 100 ? color : "white" }}>
                 {progress}%
               </span>
               <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 11, color: "rgba(255,255,255,0.4)" }}>
-                complete
+                {progress === 100 ? "complete! 🎉" : "complete"}
               </span>
             </div>
           </div>
@@ -176,19 +321,20 @@ export default function GoalDetail() {
         {/* Log Progress CTA */}
         <div className="px-5 mb-5">
           <motion.button
-            onClick={() => setShowLogModal(true)}
+            onClick={() => !goal.completed && setShowLogModal(true)}
             whileTap={{ scale: 0.97 }}
             className="w-full py-4 rounded-2xl font-bold text-white flex items-center justify-center gap-2"
             style={{
               fontFamily: "'Plus Jakarta Sans', sans-serif",
               fontSize: 16,
-              background: goal.completed ? "rgba(255,255,255,0.08)" : `linear-gradient(135deg, ${color}, ${color}bb)`,
+              background: goal.completed ? `${color}22` : `linear-gradient(135deg, ${color}, ${color}bb)`,
               boxShadow: goal.completed ? "none" : `0 8px 28px ${color}44`,
+              border: goal.completed ? `1px solid ${color}44` : "none",
             }}
             disabled={goal.completed}
           >
             {goal.completed ? (
-              <><Check size={18} /> Goal Completed!</>
+              <><Check size={18} /> Goal Completed! 🎉</>
             ) : (
               <><Plus size={18} /> Log Progress</>
             )}
@@ -247,7 +393,7 @@ export default function GoalDetail() {
 
           {goal.activities.length === 0 ? (
             <div
-              className="rounded-2xl p-6 flex flex-col items-center gap-2"
+              className="flex flex-col items-center gap-3 rounded-2xl p-8"
               style={{ background: "rgba(255,255,255,0.04)", border: "1px dashed rgba(255,255,255,0.1)" }}
             >
               <Calendar size={24} color="rgba(255,255,255,0.2)" />
@@ -311,7 +457,6 @@ export default function GoalDetail() {
               <h3 style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 18, fontWeight: 700, color: "white", marginBottom: 16 }}>
                 Log Progress
               </h3>
-
               <div className="mb-4">
                 <label style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 12, color: "rgba(255,255,255,0.45)", letterSpacing: "0.06em" }}>
                   HOW MUCH PROGRESS? ({goal.unit})
@@ -334,7 +479,6 @@ export default function GoalDetail() {
                   autoFocus
                 />
               </div>
-
               <div className="mb-5">
                 <label style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 12, color: "rgba(255,255,255,0.45)", letterSpacing: "0.06em" }}>
                   NOTE (optional)
@@ -355,7 +499,6 @@ export default function GoalDetail() {
                   }}
                 />
               </div>
-
               <div className="flex gap-3">
                 <button
                   onClick={() => setShowLogModal(false)}
@@ -434,6 +577,91 @@ export default function GoalDetail() {
               </div>
             </motion.div>
           </>
+        )}
+      </AnimatePresence>
+
+      {/* ── Goal Completion Celebration Overlay ── */}
+      <AnimatePresence>
+        {showCelebration && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.4 }}
+            className="absolute inset-0 z-50 flex flex-col items-center justify-center"
+            style={{ background: `linear-gradient(160deg, ${color}22 0%, #020818 60%)`, backdropFilter: "blur(2px)" }}
+          >
+            {/* Canvas confetti */}
+            <ConfettiCanvas active={confettiActive} color={color} />
+
+            {/* Celebration card */}
+            <motion.div
+              initial={{ scale: 0.7, opacity: 0, y: 40 }}
+              animate={{ scale: 1, opacity: 1, y: 0 }}
+              exit={{ scale: 0.8, opacity: 0 }}
+              transition={{ type: "spring", stiffness: 280, damping: 22, delay: 0.1 }}
+              className="relative z-50 flex flex-col items-center gap-5 rounded-3xl px-8 py-10 mx-6"
+              style={{
+                background: "rgba(13,21,37,0.95)",
+                border: `1.5px solid ${color}55`,
+                boxShadow: `0 0 60px ${color}33, 0 24px 60px rgba(0,0,0,0.6)`,
+              }}
+            >
+              {/* Pulsing icon */}
+              <motion.div
+                animate={{ scale: [1, 1.15, 1], rotate: [0, -5, 5, 0] }}
+                transition={{ duration: 0.8, repeat: 2 }}
+                className="w-24 h-24 rounded-3xl flex items-center justify-center text-5xl"
+                style={{ background: `${color}25`, border: `2px solid ${color}55` }}
+              >
+                {icon}
+              </motion.div>
+
+              {/* Trophy badge */}
+              <motion.div
+                initial={{ scale: 0 }}
+                animate={{ scale: 1 }}
+                transition={{ type: "spring", delay: 0.3 }}
+                className="px-4 py-1.5 rounded-full text-sm font-bold"
+                style={{ background: `${color}30`, color, border: `1px solid ${color}55`, fontFamily: "'DM Sans', sans-serif" }}
+              >
+                🏆 GOAL ACHIEVED
+              </motion.div>
+
+              <div className="text-center">
+                <h2 style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 26, fontWeight: 800, color: "white", lineHeight: 1.2 }}>
+                  Goal Complete!
+                </h2>
+                <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 15, color: "rgba(255,255,255,0.6)", marginTop: 6 }}>
+                  {goal.title}
+                </p>
+              </div>
+
+              {/* Stats */}
+              <div className="flex gap-4 w-full">
+                <div className="flex-1 rounded-2xl p-3 text-center" style={{ background: "rgba(255,255,255,0.05)" }}>
+                  <p style={{ fontFamily: "'DM Mono', monospace", fontSize: 20, fontWeight: 700, color }}>
+                    {goal.targetValue.toLocaleString()}
+                  </p>
+                  <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 10, color: "rgba(255,255,255,0.4)" }}>
+                    {goal.unit} reached
+                  </p>
+                </div>
+                <div className="flex-1 rounded-2xl p-3 text-center" style={{ background: "rgba(255,255,255,0.05)" }}>
+                  <p style={{ fontFamily: "'DM Mono', monospace", fontSize: 20, fontWeight: 700, color: "#FFD700" }}>
+                    +{goal.activities.length * 20}
+                  </p>
+                  <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 10, color: "rgba(255,255,255,0.4)" }}>
+                    points earned
+                  </p>
+                </div>
+              </div>
+
+              <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 12, color: "rgba(255,255,255,0.3)" }}>
+                Returning to {dimLabel} Wellness…
+              </p>
+            </motion.div>
+          </motion.div>
         )}
       </AnimatePresence>
     </AppShell>

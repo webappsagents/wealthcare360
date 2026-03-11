@@ -19,6 +19,8 @@ import Goals from "./pages/Goals";
 import WellnessDimension from "./pages/WellnessDimension";
 import NewGoal from "./pages/NewGoal";
 import GoalDetail from "./pages/GoalDetail";
+import EditGoal from "./pages/EditGoal";
+import BankConnect from "./pages/BankConnect";
 
 function Router() {
   return (
@@ -35,7 +37,9 @@ function Router() {
       <Route path="/profile" component={Profile} />
       <Route path="/goals" component={Goals} />
       <Route path="/goals/new" component={NewGoal} />
+      <Route path="/goals/:id/edit" component={EditGoal} />
       <Route path="/goals/:id" component={GoalDetail} />
+      <Route path="/bank-connect" component={BankConnect} />
       <Route path="/404" component={NotFound} />
       <Route component={NotFound} />
     </Switch>
