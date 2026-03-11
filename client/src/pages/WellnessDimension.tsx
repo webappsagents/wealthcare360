@@ -6,11 +6,13 @@
  * Uses AppShell for the phone frame + sky background.
  */
 import { useParams, useLocation } from "wouter";
+import { motion } from "framer-motion";
 import AppShell from "@/components/AppShell";
+import { useGoals, WellnessDimension as WDType } from "@/contexts/GoalsContext";
 import {
   ArrowLeft, TrendingUp, CheckCircle, Target,
   Plus, Activity, BookOpen, Heart,
-  Users, Briefcase, Leaf, Sparkles, DollarSign, Zap
+  Users, Briefcase, Leaf, Sparkles, DollarSign, Zap, ChevronRight
 } from "lucide-react";
 
 // ─── Dimension definitions ────────────────────────────────────────────────────
@@ -264,9 +266,11 @@ const DIMENSIONS: Record<string, {
 export default function WellnessDimension() {
   const params = useParams<{ dimension: string }>();
   const [, setLocation] = useLocation();
+  const { getGoalsByDimension } = useGoals();
 
   const slug = params.dimension?.toLowerCase() ?? "physical";
   const dim = DIMENSIONS[slug] ?? DIMENSIONS.physical;
+  const dimensionGoals = getGoalsByDimension(slug as WDType);
 
   const tp = "#FFFFFF";
   const ts = "rgba(255,255,255,0.65)";
@@ -401,36 +405,77 @@ export default function WellnessDimension() {
             Goals
           </h2>
           <button
-            className="flex items-center gap-1"
-            style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 12, color: ts }}
+            onClick={() => setLocation(`/goals/new?dimension=${slug}`)}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-full transition-all active:scale-95"
+            style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 12, fontWeight: 600, color: dim.color, background: `${dim.color}22`, border: `1px solid ${dim.color}44` }}
           >
             <Plus size={13} />
             New Goal
           </button>
         </div>
-        <div className="flex flex-col gap-3">
-          {dim.goals.map((g, i) => (
-            <div key={i} className="rounded-2xl p-4" style={{ background: card, border: `1px solid ${border}` }}>
-              <div className="flex items-center justify-between mb-2">
-                <span style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 13, fontWeight: 600, color: tp }}>
-                  {g.name}
-                </span>
-                <span style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 14, fontWeight: 700, color: "#fff" }}>
-                  {g.progress}%
-                </span>
-              </div>
-              <div className="h-2 rounded-full overflow-hidden mb-1.5" style={{ background: "rgba(255,255,255,0.15)" }}>
-                <div
-                  className="h-full rounded-full"
-                  style={{ width: `${g.progress}%`, background: "rgba(255,255,255,0.8)" }}
-                />
-              </div>
-              <div style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 11, color: ts }}>
-                Target: {g.target}
-              </div>
+
+        {dimensionGoals.length === 0 ? (
+          <button
+            onClick={() => setLocation(`/goals/new?dimension=${slug}`)}
+            className="w-full rounded-2xl p-6 flex flex-col items-center gap-3 transition-all active:scale-98"
+            style={{ background: "rgba(255,255,255,0.06)", border: `1.5px dashed ${dim.color}55` }}
+          >
+            <div className="w-12 h-12 rounded-full flex items-center justify-center" style={{ background: `${dim.color}22` }}>
+              <Target size={22} color={dim.color} />
             </div>
-          ))}
-        </div>
+            <div className="text-center">
+              <p style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 14, fontWeight: 600, color: tp }}>No goals yet</p>
+              <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 12, color: ts, marginTop: 2 }}>Tap to create your first {dim.label.toLowerCase()} goal</p>
+            </div>
+          </button>
+        ) : (
+          <div className="flex flex-col gap-3">
+            {dimensionGoals.map((g) => {
+              const progress = Math.min(Math.round((g.currentValue / g.targetValue) * 100), 100);
+              return (
+                <motion.button
+                  key={g.id}
+                  onClick={() => setLocation(`/goals/${g.id}`)}
+                  whileTap={{ scale: 0.98 }}
+                  className="rounded-2xl p-4 text-left w-full"
+                  style={{ background: card, border: `1px solid ${border}` }}
+                >
+                  <div className="flex items-center justify-between mb-2">
+                    <div className="flex items-center gap-2">
+                      <span style={{ fontSize: 16 }}>{g.icon}</span>
+                      <span style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 13, fontWeight: 600, color: tp }}>
+                        {g.title}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <span style={{ fontFamily: "'DM Mono', monospace", fontSize: 13, fontWeight: 700, color: g.completed ? "#10B981" : "#fff" }}>
+                        {progress}%
+                      </span>
+                      <ChevronRight size={14} color={ts} />
+                    </div>
+                  </div>
+                  <div className="h-1.5 rounded-full overflow-hidden mb-1.5" style={{ background: "rgba(255,255,255,0.15)" }}>
+                    <motion.div
+                      className="h-full rounded-full"
+                      initial={{ width: 0 }}
+                      animate={{ width: `${progress}%` }}
+                      transition={{ duration: 0.8, ease: "easeOut" }}
+                      style={{ background: g.completed ? "#10B981" : "rgba(255,255,255,0.85)" }}
+                    />
+                  </div>
+                  <div className="flex justify-between">
+                    <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 11, color: ts }}>
+                      {g.currentValue.toLocaleString()} / {g.targetValue.toLocaleString()} {g.unit}
+                    </span>
+                    {g.completed && (
+                      <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 11, color: "#10B981", fontWeight: 600 }}>✓ Complete</span>
+                    )}
+                  </div>
+                </motion.button>
+              );
+            })}
+          </div>
+        )}
       </div>
     </AppShell>
   );

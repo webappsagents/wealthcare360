@@ -5,6 +5,7 @@ import { Route, Switch } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { TimeThemeProvider } from "./contexts/TimeThemeContext";
+import { GoalsProvider } from "./contexts/GoalsContext";
 import Home from "./pages/Home";
 import Onboarding from "./pages/Onboarding";
 import SignUp from "./pages/SignUp";
@@ -16,6 +17,8 @@ import Notifications from "./pages/Notifications";
 import Profile from "./pages/Profile";
 import Goals from "./pages/Goals";
 import WellnessDimension from "./pages/WellnessDimension";
+import NewGoal from "./pages/NewGoal";
+import GoalDetail from "./pages/GoalDetail";
 
 function Router() {
   return (
@@ -31,6 +34,8 @@ function Router() {
       <Route path="/notifications" component={Notifications} />
       <Route path="/profile" component={Profile} />
       <Route path="/goals" component={Goals} />
+      <Route path="/goals/new" component={NewGoal} />
+      <Route path="/goals/:id" component={GoalDetail} />
       <Route path="/404" component={NotFound} />
       <Route component={NotFound} />
     </Switch>
@@ -42,10 +47,12 @@ function App() {
     <ErrorBoundary>
       <ThemeProvider defaultTheme="dark">
         <TimeThemeProvider>
-          <TooltipProvider>
-            <Toaster />
-            <Router />
-          </TooltipProvider>
+          <GoalsProvider>
+            <TooltipProvider>
+              <Toaster />
+              <Router />
+            </TooltipProvider>
+          </GoalsProvider>
         </TimeThemeProvider>
       </ThemeProvider>
     </ErrorBoundary>
