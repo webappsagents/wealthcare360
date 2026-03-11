@@ -10,7 +10,9 @@ import {
   ChevronLeft, Trash2, Plus, Sparkles, Check, TrendingUp, Calendar, Target, Pencil,
 } from "lucide-react";
 import { useGoals, DIMENSION_COLORS, DIMENSION_ICONS } from "@/contexts/GoalsContext";
+import { useNotifications } from "@/contexts/NotificationsContext";
 import AppShell from "@/components/AppShell";
+import { Bell, BellOff } from "lucide-react";
 
 // ── Confetti particle type ──
 interface Particle {
@@ -132,6 +134,7 @@ export default function GoalDetail() {
   const params = useParams<{ id: string }>();
   const [, setLocation] = useLocation();
   const { goals, logActivity, deleteGoal } = useGoals();
+  const { addGoalReminder, removeGoalReminder, hasReminderForGoal } = useNotifications();
 
   const goal = goals.find((g) => g.id === params.id);
 
@@ -374,6 +377,36 @@ export default function GoalDetail() {
                 : `Goal achieved! Consider setting a new, more ambitious target to keep growing.`}
             </p>
           </div>
+        </div>
+
+        {/* Remind Me Toggle */}
+        <div className="px-5 mb-5">
+          <motion.button
+            onClick={() => {
+              const dimLabel = goal.dimension.charAt(0).toUpperCase() + goal.dimension.slice(1);
+              if (hasReminderForGoal(goal.id)) {
+                removeGoalReminder(goal.id);
+              } else {
+                addGoalReminder(goal.id, goal.title, dimLabel, color);
+              }
+            }}
+            whileTap={{ scale: 0.97 }}
+            className="w-full py-3.5 rounded-2xl flex items-center justify-center gap-2.5"
+            style={{
+              background: hasReminderForGoal(goal.id)
+                ? `${color}18`
+                : "rgba(255,255,255,0.05)",
+              border: `1.5px solid ${hasReminderForGoal(goal.id) ? color + "44" : "rgba(255,255,255,0.1)"}`,
+            }}
+          >
+            {hasReminderForGoal(goal.id) ? (
+              <><BellOff size={15} color={color} />
+              <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 14, fontWeight: 600, color }}>Reminder On — Tap to Remove</span></>
+            ) : (
+              <><Bell size={15} color="rgba(255,255,255,0.5)" />
+              <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 14, fontWeight: 600, color: "rgba(255,255,255,0.5)" }}>Remind Me Daily</span></>
+            )}
+          </motion.button>
         </div>
 
         {/* Activity Log */}

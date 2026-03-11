@@ -6,6 +6,8 @@ import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { TimeThemeProvider } from "./contexts/TimeThemeContext";
 import { GoalsProvider } from "./contexts/GoalsContext";
+import { NotificationsProvider } from "./contexts/NotificationsContext";
+import DailyCheckIn from "./pages/DailyCheckIn";
 import Home from "./pages/Home";
 import Onboarding from "./pages/Onboarding";
 import SignUp from "./pages/SignUp";
@@ -40,6 +42,7 @@ function Router() {
       <Route path="/goals/:id/edit" component={EditGoal} />
       <Route path="/goals/:id" component={GoalDetail} />
       <Route path="/bank-connect" component={BankConnect} />
+      <Route path="/checkin" component={DailyCheckIn} />
       <Route path="/404" component={NotFound} />
       <Route component={NotFound} />
     </Switch>
@@ -52,10 +55,12 @@ function App() {
       <ThemeProvider defaultTheme="dark">
         <TimeThemeProvider>
           <GoalsProvider>
+            <NotificationsProvider>
             <TooltipProvider>
               <Toaster />
               <Router />
             </TooltipProvider>
+            </NotificationsProvider>
           </GoalsProvider>
         </TimeThemeProvider>
       </ThemeProvider>

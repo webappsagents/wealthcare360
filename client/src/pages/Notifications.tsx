@@ -1,145 +1,202 @@
 /**
- * WealthCare 360 — Notifications
- * Content from Figma Group12: All, Insights, Reminders, System tabs
+ * WealthCare 360 — Notifications Screen
+ * Uses NotificationsContext for live data: goal reminders, financial alerts, wellness tips, check-in nudges.
+ * Features: mark all read, delete, action routing, unread badge, filter chips.
  */
 import { useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { useLocation } from "wouter";
+import {
+  Bell, BellOff, CheckCheck, Trash2, ChevronRight,
+  TrendingUp, Target, Sparkles, Calendar, Shield, Settings,
+  Award, BookOpen, Droplets, Heart,
+} from "lucide-react";
 import AppShell from "@/components/AppShell";
 import { useTimeTheme } from "@/contexts/TimeThemeContext";
-import { Bell, TrendingUp, BookOpen, Droplets, Award, Heart, Settings, ChevronRight } from "lucide-react";
+import { useNotifications, type NotifCategory } from "@/contexts/NotificationsContext";
 
-const TABS = ["All 24", "Insights 8", "Reminders 12", "System 4"];
+function timeAgo(date: Date): string {
+  const diff = Date.now() - date.getTime();
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1) return "just now";
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  const days = Math.floor(hrs / 24);
+  return `${days}d ago`;
+}
 
-const NOTIFICATIONS = {
-  today: [
-    {
-      id: 1,
-      type: "financial",
-      icon: TrendingUp,
-      iconBg: "#F59E0B",
-      title: "Savings Milestone Reached! 🎉",
-      body: "Congratulations! You've reached 80% of your emergency fund goal. Just $2,000 more to go!",
-      time: "2m ago",
-      actions: ["View Progress", "Dismiss"],
-      accent: "#F59E0B",
-      highlight: true,
-    },
-    {
-      id: 2,
-      type: "reminder",
-      icon: Bell,
-      iconBg: "#818CF8",
-      title: "Time for Your Morning Walk",
-      body: "You've been sitting for 3 hours. A 10-minute walk can boost your energy and focus.",
-      time: "15m ago",
-      actions: ["Start Activity", "Snooze 30m"],
-      accent: "#818CF8",
-      highlight: false,
-    },
-    {
-      id: 3,
-      type: "insight",
-      icon: TrendingUp,
-      iconBg: "#10B981",
-      title: "Spending Pattern Insight",
-      body: "You're spending 20% less on dining out this month. Great job maintaining your budget!",
-      time: "1h ago",
-      actions: ["View Details", "Dismiss"],
-      accent: "#10B981",
-      highlight: false,
-    },
-    {
-      id: 4,
-      type: "reminder",
-      icon: BookOpen,
-      iconBg: "#8B5CF6",
-      title: "Reading Goal Progress",
-      body: "You're ahead of schedule! 7 books completed out of 12. Keep up the great work.",
-      time: "2h ago",
-      actions: ["Update Progress", "Share"],
-      accent: "#8B5CF6",
-      highlight: true,
-    },
-    {
-      id: 5,
-      type: "reminder",
-      icon: Droplets,
-      iconBg: "#3B82F6",
-      title: "Hydration Reminder",
-      body: "Time to drink some water! You've logged 4 out of 8 glasses today.",
-      time: "3h ago",
-      actions: ["Log Water", "Dismiss"],
-      accent: "#3B82F6",
-      highlight: false,
-    },
-  ],
-  yesterday: [
-    {
-      id: 6,
-      type: "insight",
-      icon: Heart,
-      iconBg: "#EC4899",
-      title: "Weekly Wellness Summary",
-      body: "Your overall wellness score improved by 8 points this week. Physical and Financial dimensions showed the most growth.",
-      time: "Yesterday",
-      actions: ["View Report"],
-      accent: "#EC4899",
-      highlight: false,
-    },
-    {
-      id: 7,
-      type: "system",
-      icon: Award,
-      iconBg: "#818CF8",
-      title: "New Course Completed",
-      body: 'Congratulations on completing "Financial Planning Basics". Your intellectual wellness score increased!',
-      time: "4 days ago",
-      actions: [],
-      accent: "#818CF8",
-      highlight: false,
-    },
-    {
-      id: 8,
-      type: "reminder",
-      icon: Heart,
-      iconBg: "#EF4444",
-      title: "Emotional Check-In",
-      body: "Your emotional wellness score is excellent this week. Remember to practice self-care.",
-      time: "5 days ago",
-      actions: [],
-      accent: "#EF4444",
-      highlight: false,
-    },
-    {
-      id: 9,
-      type: "system",
-      icon: Settings,
-      iconBg: "#6B7280",
-      title: "System Update Available",
-      body: "Version 2.1.0 is now available with improved insights and bug fixes.",
-      time: "6 days ago",
-      actions: ["Update Now"],
-      accent: "#6B7280",
-      highlight: false,
-    },
-  ],
+const CATEGORY_ICONS: Record<NotifCategory, React.FC<{ size: number; color: string }>> = {
+  goal: Target,
+  financial: TrendingUp,
+  wellness: Sparkles,
+  system: Shield,
+  checkin: Calendar,
 };
 
-const STATS = [
-  { label: "Total This Week", value: "24", icon: Bell, color: "#818CF8" },
-  { label: "Action Taken", value: "18", icon: Award, color: "#10B981" },
-  { label: "Insights", value: "8", icon: TrendingUp, color: "#F59E0B" },
-  { label: "Reminders", value: "12", icon: Bell, color: "#3B82F6" },
+const CATEGORY_COLORS: Record<NotifCategory, string> = {
+  goal: "#818CF8",
+  financial: "#10B981",
+  wellness: "#3B82F6",
+  system: "#6B7280",
+  checkin: "#F59E0B",
+};
+
+// Static seed notifications that always show (from Figma content)
+const STATIC_NOTIFICATIONS = [
+  {
+    id: "static-1",
+    category: "financial" as NotifCategory,
+    title: "Savings Milestone Reached! 🎉",
+    body: "Congratulations! You've reached 80% of your emergency fund goal. Just $2,000 more to go!",
+    timestamp: new Date(Date.now() - 2 * 60000),
+    read: false,
+    actionLabel: "View Progress",
+    actionRoute: "/wellness/financial",
+    dimensionColor: "#F59E0B",
+  },
+  {
+    id: "static-2",
+    category: "wellness" as NotifCategory,
+    title: "Time for Your Morning Walk",
+    body: "You've been sitting for 3 hours. A 10-minute walk can boost your energy and focus.",
+    timestamp: new Date(Date.now() - 15 * 60000),
+    read: false,
+    actionLabel: "Start Activity",
+    actionRoute: "/wellness/physical",
+    dimensionColor: "#3B82F6",
+  },
+  {
+    id: "static-3",
+    category: "financial" as NotifCategory,
+    title: "Spending Pattern Insight",
+    body: "You're spending 20% less on dining out this month. Great job maintaining your budget!",
+    timestamp: new Date(Date.now() - 60 * 60000),
+    read: true,
+    actionLabel: "View Details",
+    actionRoute: "/wellness/financial",
+    dimensionColor: "#10B981",
+  },
+  {
+    id: "static-4",
+    category: "wellness" as NotifCategory,
+    title: "Reading Goal Progress",
+    body: "You're ahead of schedule! 7 books completed out of 12. Keep up the great work.",
+    timestamp: new Date(Date.now() - 2 * 60 * 60000),
+    read: true,
+    actionLabel: "Update Progress",
+    actionRoute: "/wellness/intellectual",
+    dimensionColor: "#8B5CF6",
+  },
+  {
+    id: "static-5",
+    category: "checkin" as NotifCategory,
+    title: "Daily Check-In Reminder",
+    body: "Take 60 seconds to rate your wellness dimensions and keep your journey on track.",
+    timestamp: new Date(Date.now() - 3 * 60 * 60000),
+    read: true,
+    actionLabel: "Check In Now",
+    actionRoute: "/checkin",
+    dimensionColor: "#F59E0B",
+  },
+  {
+    id: "static-6",
+    category: "wellness" as NotifCategory,
+    title: "Weekly Wellness Summary",
+    body: "Your overall wellness score improved by 8 points this week. Physical and Financial dimensions showed the most growth.",
+    timestamp: new Date(Date.now() - 24 * 60 * 60000),
+    read: true,
+    actionLabel: "View Report",
+    actionRoute: "/profile",
+    dimensionColor: "#EC4899",
+  },
+  {
+    id: "static-7",
+    category: "system" as NotifCategory,
+    title: "New Course Completed",
+    body: 'Congratulations on completing "Financial Planning Basics". Your intellectual wellness score increased!',
+    timestamp: new Date(Date.now() - 4 * 24 * 60 * 60000),
+    read: true,
+    dimensionColor: "#818CF8",
+  },
 ];
 
 export default function Notifications() {
   const theme = useTimeTheme();
-  const [activeTab, setActiveTab] = useState(0);
-  const isDark = theme.isDark;
+  const [, setLocation] = useLocation();
+  const {
+    notifications: liveNotifications,
+    unreadCount,
+    markRead,
+    markAllRead,
+    removeNotification,
+  } = useNotifications();
 
-  const card = isDark ? "rgba(255,255,255,0.07)" : "rgba(255,255,255,0.7)";
-  const border = isDark ? "rgba(255,255,255,0.1)" : "rgba(100,160,220,0.18)";
+  const [filter, setFilter] = useState<NotifCategory | "all">("all");
+  const [deletedStatic, setDeletedStatic] = useState<Set<string>>(new Set());
+  const [readStatic, setReadStatic] = useState<Set<string>>(new Set());
+
+  const isDark = theme.isDark;
+  const card = isDark ? "rgba(255,255,255,0.06)" : "rgba(255,255,255,0.75)";
+  const border = isDark ? "rgba(255,255,255,0.09)" : "rgba(100,160,220,0.15)";
   const tp = theme.textPrimary;
   const ts = theme.textSecondary;
+
+  // Merge live + static notifications, sorted by time
+  const allNotifications = [
+    ...liveNotifications,
+    ...STATIC_NOTIFICATIONS
+      .filter(n => !deletedStatic.has(n.id))
+      .map(n => ({ ...n, read: n.read || readStatic.has(n.id) })),
+  ].sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime());
+
+  const filtered = filter === "all"
+    ? allNotifications
+    : allNotifications.filter(n => n.category === filter);
+
+  const totalUnread = unreadCount + STATIC_NOTIFICATIONS.filter(n => !n.read && !readStatic.has(n.id) && !deletedStatic.has(n.id)).length;
+
+  function handleAction(notif: typeof allNotifications[0]) {
+    if (notif.id.startsWith("static-")) {
+      setReadStatic(prev => new Set(Array.from(prev).concat(notif.id)));
+    } else {
+      markRead(notif.id);
+    }
+    if (notif.actionRoute) setLocation(notif.actionRoute);
+  }
+
+  function handleDelete(id: string) {
+    if (id.startsWith("static-")) {
+      setDeletedStatic(prev => new Set(Array.from(prev).concat(id)));
+    } else {
+      removeNotification(id);
+    }
+  }
+
+  function handleMarkRead(id: string) {
+    if (id.startsWith("static-")) {
+      setReadStatic(prev => new Set(Array.from(prev).concat(id)));
+    } else {
+      markRead(id);
+    }
+  }
+
+  function handleMarkAllRead() {
+    markAllRead();
+    const unreadStaticIds = STATIC_NOTIFICATIONS
+      .filter(n => !n.read && !deletedStatic.has(n.id))
+      .map(n => n.id);
+    setReadStatic(prev => new Set(Array.from(prev).concat(unreadStaticIds)));
+  }
+
+  const FILTERS: Array<{ key: NotifCategory | "all"; label: string }> = [
+    { key: "all", label: "All" },
+    { key: "goal", label: "Goals" },
+    { key: "financial", label: "Finance" },
+    { key: "wellness", label: "Wellness" },
+    { key: "checkin", label: "Check-In" },
+    { key: "system", label: "System" },
+  ];
 
   return (
     <AppShell>
@@ -150,59 +207,174 @@ export default function Notifications() {
             <h1 style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 22, fontWeight: 700, color: tp }}>
               Notifications
             </h1>
-            <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 12, color: ts }}>
-              Stay on top of your wellness journey
-            </p>
+            {totalUnread > 0 && (
+              <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 12, color: theme.accent, marginTop: 2 }}>
+                {totalUnread} unread
+              </p>
+            )}
           </div>
-          <button
-            className="w-9 h-9 rounded-xl flex items-center justify-center"
-            style={{ background: card, border: `1px solid ${border}` }}
-          >
-            <Settings size={16} color={ts} />
-          </button>
-        </div>
-
-        {/* Tab pills */}
-        <div className="flex gap-2 mb-5 overflow-x-auto pb-1" style={{ scrollbarWidth: "none" }}>
-          {TABS.map((tab, i) => (
+          <div className="flex gap-2">
+            {totalUnread > 0 && (
+              <button
+                onClick={handleMarkAllRead}
+                className="flex items-center gap-1.5 px-3 py-2 rounded-xl"
+                style={{ background: card, border: `1px solid ${border}` }}
+              >
+                <CheckCheck size={13} color={theme.accent} />
+                <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 11, color: theme.accent, fontWeight: 600 }}>
+                  All Read
+                </span>
+              </button>
+            )}
             <button
-              key={tab}
-              onClick={() => setActiveTab(i)}
-              className="flex-shrink-0 px-4 py-1.5 rounded-full text-sm font-medium transition-all"
-              style={{
-                fontFamily: "'DM Sans', sans-serif",
-                background: activeTab === i
-                  ? theme.accent
-                  : card,
-                color: activeTab === i ? "#fff" : ts,
-                border: `1px solid ${activeTab === i ? "transparent" : border}`,
-                fontSize: 12,
-              }}
+              className="w-9 h-9 rounded-xl flex items-center justify-center"
+              style={{ background: card, border: `1px solid ${border}` }}
             >
-              {tab}
+              <Settings size={15} color={ts} />
             </button>
-          ))}
+          </div>
         </div>
 
-        {/* Today */}
-        <div className="mb-2 flex items-center justify-between">
-          <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 12, fontWeight: 600, color: ts, textTransform: "uppercase", letterSpacing: "0.08em" }}>
-            Today
-          </span>
-          <button style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 11, color: theme.accent }}>
-            Mark all read
-          </button>
+        {/* Filter chips */}
+        <div className="flex gap-2 overflow-x-auto pb-2 mb-4" style={{ scrollbarWidth: "none" }}>
+          {FILTERS.map(f => {
+            const isActive = filter === f.key;
+            return (
+              <button
+                key={f.key}
+                onClick={() => setFilter(f.key)}
+                className="flex-shrink-0 px-3.5 py-1.5 rounded-full"
+                style={{
+                  background: isActive ? theme.accent : card,
+                  border: `1px solid ${isActive ? theme.accent : border}`,
+                  fontFamily: "'DM Sans', sans-serif",
+                  fontSize: 12,
+                  fontWeight: 600,
+                  color: isActive ? "white" : ts,
+                  transition: "all 0.2s ease",
+                }}
+              >
+                {f.label}
+              </button>
+            );
+          })}
         </div>
 
-        <div className="flex flex-col gap-3 mb-6">
-          {NOTIFICATIONS.today.map((n) => (
-            <NotifCard key={n.id} n={n} isDark={isDark} card={card} border={border} tp={tp} ts={ts} accent={theme.accent} />
-          ))}
+        {/* Notification list */}
+        <div className="flex flex-col gap-2.5">
+          <AnimatePresence>
+            {filtered.length === 0 ? (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                className="flex flex-col items-center justify-center py-16 gap-4"
+              >
+                <div
+                  className="w-16 h-16 rounded-2xl flex items-center justify-center"
+                  style={{ background: card, border: `1px solid ${border}` }}
+                >
+                  <BellOff size={24} color={ts} />
+                </div>
+                <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 14, color: ts, textAlign: "center" }}>
+                  No notifications here yet
+                </p>
+              </motion.div>
+            ) : (
+              filtered.map((notif) => {
+                const Icon = CATEGORY_ICONS[notif.category];
+                const catColor = notif.dimensionColor || CATEGORY_COLORS[notif.category];
+
+                return (
+                  <motion.div
+                    key={notif.id}
+                    layout
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, x: 40, height: 0, marginBottom: 0 }}
+                    transition={{ duration: 0.25 }}
+                    onClick={() => handleMarkRead(notif.id)}
+                    className="relative rounded-2xl p-4 cursor-pointer group"
+                    style={{
+                      background: notif.read ? card : isDark ? `${catColor}12` : `${catColor}08`,
+                      border: `1px solid ${notif.read ? border : catColor + "30"}`,
+                    }}
+                  >
+                    {/* Unread dot */}
+                    {!notif.read && (
+                      <div
+                        className="absolute top-4 right-10 w-2 h-2 rounded-full"
+                        style={{ background: catColor }}
+                      />
+                    )}
+
+                    {/* Delete button */}
+                    <button
+                      onClick={(e) => { e.stopPropagation(); handleDelete(notif.id); }}
+                      className="absolute top-3 right-3 w-6 h-6 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                      style={{ background: "rgba(239,68,68,0.15)" }}
+                    >
+                      <Trash2 size={11} color="#EF4444" />
+                    </button>
+
+                    <div className="flex gap-3">
+                      {/* Icon */}
+                      <div
+                        className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0"
+                        style={{ background: `${catColor}18`, border: `1px solid ${catColor}30` }}
+                      >
+                        <Icon size={16} color={catColor} />
+                      </div>
+
+                      {/* Content */}
+                      <div className="flex-1 min-w-0 pr-4">
+                        <div className="flex items-start justify-between gap-2 mb-1">
+                          <p style={{
+                            fontFamily: "'Plus Jakarta Sans', sans-serif",
+                            fontSize: 13,
+                            fontWeight: notif.read ? 500 : 700,
+                            color: tp,
+                            lineHeight: 1.3,
+                          }}>
+                            {notif.title}
+                          </p>
+                        </div>
+                        <p style={{
+                          fontFamily: "'DM Sans', sans-serif",
+                          fontSize: 12,
+                          color: ts,
+                          lineHeight: 1.5,
+                          marginBottom: 8,
+                        }}>
+                          {notif.body}
+                        </p>
+
+                        <div className="flex items-center justify-between">
+                          <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 10, color: isDark ? "rgba(255,255,255,0.25)" : "rgba(0,30,80,0.3)" }}>
+                            {timeAgo(notif.timestamp)}
+                          </span>
+
+                          {notif.actionLabel && (
+                            <button
+                              onClick={(e) => { e.stopPropagation(); handleAction(notif); }}
+                              className="flex items-center gap-1"
+                              style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 11, fontWeight: 600, color: catColor }}
+                            >
+                              {notif.actionLabel} <ChevronRight size={11} />
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </motion.div>
+                );
+              })
+            )}
+          </AnimatePresence>
         </div>
 
         {/* Customize banner */}
         <div
-          className="rounded-2xl p-5 mb-6 flex flex-col items-center text-center gap-2"
+          className="rounded-2xl p-5 mt-6 flex flex-col items-center text-center gap-2"
           style={{
             background: `linear-gradient(135deg, ${theme.accent} 0%, ${theme.accent}99 100%)`,
           }}
@@ -214,7 +386,7 @@ export default function Notifications() {
             Customize Your Notifications
           </h3>
           <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 12, color: "rgba(255,255,255,0.85)" }}>
-            Choose what matters most to you and when you want to be notified.
+            Choose what matters most and when you want to be notified.
           </p>
           <button
             className="mt-1 px-5 py-2.5 rounded-xl font-semibold text-sm"
@@ -223,107 +395,7 @@ export default function Notifications() {
             Notification Settings
           </button>
         </div>
-
-        {/* Stats */}
-        <h2 style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 16, fontWeight: 700, color: tp, marginBottom: 12 }}>
-          Your Notification Stats
-        </h2>
-        <div className="grid grid-cols-2 gap-3 mb-6">
-          {STATS.map((s) => (
-            <div
-              key={s.label}
-              className="rounded-2xl p-4"
-              style={{ background: card, border: `1px solid ${border}` }}
-            >
-              <div className="w-9 h-9 rounded-xl flex items-center justify-center mb-3" style={{ background: `${s.color}22` }}>
-                <s.icon size={16} color={s.color} />
-              </div>
-              <div style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 24, fontWeight: 700, color: tp }}>
-                {s.value}
-              </div>
-              <div style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 11, color: ts }}>
-                {s.label}
-              </div>
-            </div>
-          ))}
-        </div>
-
-        {/* Yesterday */}
-        <div className="mb-2">
-          <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 12, fontWeight: 600, color: ts, textTransform: "uppercase", letterSpacing: "0.08em" }}>
-            Yesterday
-          </span>
-        </div>
-        <div className="flex flex-col gap-3">
-          {NOTIFICATIONS.yesterday.map((n) => (
-            <NotifCard key={n.id} n={n} isDark={isDark} card={card} border={border} tp={tp} ts={ts} accent={theme.accent} muted />
-          ))}
-        </div>
       </div>
     </AppShell>
-  );
-}
-
-function NotifCard({ n, isDark, card, border, tp, ts, accent, muted = false }: {
-  n: typeof NOTIFICATIONS.today[0];
-  isDark: boolean;
-  card: string;
-  border: string;
-  tp: string;
-  ts: string;
-  accent: string;
-  muted?: boolean;
-}) {
-  return (
-    <div
-      className="rounded-2xl p-4"
-      style={{
-        background: n.highlight
-          ? isDark ? `${n.accent}15` : `${n.accent}10`
-          : card,
-        border: `1px solid ${n.highlight ? `${n.accent}30` : border}`,
-        borderLeft: n.highlight ? `3px solid ${n.accent}` : undefined,
-        opacity: muted ? 0.75 : 1,
-      }}
-    >
-      <div className="flex gap-3">
-        <div
-          className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0"
-          style={{ background: `${n.iconBg}22` }}
-        >
-          <n.icon size={18} color={n.iconBg} />
-        </div>
-        <div className="flex-1 min-w-0">
-          <div className="flex items-start justify-between gap-2 mb-1">
-            <span style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 13, fontWeight: 600, color: tp, lineHeight: 1.3 }}>
-              {n.title}
-            </span>
-            <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 10, color: ts, flexShrink: 0 }}>
-              {n.time}
-            </span>
-          </div>
-          <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 12, color: ts, lineHeight: 1.5, marginBottom: n.actions.length ? 10 : 0 }}>
-            {n.body}
-          </p>
-          {n.actions.length > 0 && (
-            <div className="flex gap-2">
-              {n.actions.map((a, i) => (
-                <button
-                  key={a}
-                  className="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all"
-                  style={{
-                    background: i === 0 ? n.accent : isDark ? "rgba(255,255,255,0.08)" : "rgba(0,30,80,0.07)",
-                    color: i === 0 ? "#fff" : ts,
-                    fontFamily: "'DM Sans', sans-serif",
-                  }}
-                >
-                  {a}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
   );
 }

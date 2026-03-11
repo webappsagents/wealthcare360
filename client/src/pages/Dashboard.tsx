@@ -205,6 +205,34 @@ export default function Dashboard() {
               </div>
             </div>
 
+            {/* Daily Check-In Card */}
+            <div className="px-5 mt-5">
+              <motion.button
+                onClick={() => setLocation("/checkin")}
+                whileTap={{ scale: 0.97 }}
+                className="w-full rounded-2xl p-4 flex items-center gap-4"
+                style={{
+                  background: "linear-gradient(135deg, rgba(245,158,11,0.18) 0%, rgba(245,158,11,0.06) 100%)",
+                  border: "1.5px solid rgba(245,158,11,0.3)",
+                }}
+              >
+                <div className="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl flex-shrink-0" style={{ background: "rgba(245,158,11,0.15)", border: "1px solid rgba(245,158,11,0.3)" }}>
+                  ✨
+                </div>
+                <div className="flex-1 text-left">
+                  <p style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 14, fontWeight: 700, color: "white", marginBottom: 2 }}>
+                    Daily Check-In
+                  </p>
+                  <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 12, color: "rgba(255,255,255,0.5)" }}>
+                    Rate all 8 dimensions · 60 seconds
+                  </p>
+                </div>
+                <div className="flex-shrink-0 px-3 py-1.5 rounded-xl" style={{ background: "rgba(245,158,11,0.2)", border: "1px solid rgba(245,158,11,0.3)" }}>
+                  <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 11, fontWeight: 700, color: "#F59E0B" }}>Start</span>
+                </div>
+              </motion.button>
+            </div>
+
             {/* Active Goals */}
             <div className="px-5 mt-5 animate-slide-up-5">
               <div className="flex items-center justify-between mb-3">

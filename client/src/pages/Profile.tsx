@@ -11,6 +11,10 @@ import {
   LogOut, Edit3, Camera
 } from "lucide-react";
 import { useLocation } from "wouter";
+import {
+  RadarChart, Radar, PolarGrid, PolarAngleAxis,
+  ResponsiveContainer, Tooltip
+} from "recharts";
 
 const WELLNESS_SCORES = [
   { label: "Physical",      score: 78, color: "#3B82F6" },
@@ -153,6 +157,60 @@ export default function Profile() {
             <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 11, color: ts, marginTop: 4 }}>
               Excellent progress across all 8 dimensions
             </p>
+          </div>
+        </div>
+
+        {/* Radar Chart */}
+        <h2 style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 16, fontWeight: 700, color: tp, marginBottom: 12 }}>
+          Shape of Wellness
+        </h2>
+        <div className="rounded-3xl p-4 mb-5" style={{ background: card, border: `1px solid ${border}` }}>
+          <ResponsiveContainer width="100%" height={240}>
+            <RadarChart data={WELLNESS_SCORES} margin={{ top: 8, right: 16, bottom: 8, left: 16 }}>
+              <PolarGrid
+                stroke={isDark ? "rgba(255,255,255,0.08)" : "rgba(0,30,80,0.08)"}
+                strokeDasharray="3 3"
+              />
+              <PolarAngleAxis
+                dataKey="label"
+                tick={{
+                  fill: isDark ? "rgba(255,255,255,0.55)" : "rgba(0,30,80,0.55)",
+                  fontSize: 9,
+                  fontFamily: "'DM Sans', sans-serif",
+                  fontWeight: 600,
+                }}
+              />
+              <Radar
+                name="Score"
+                dataKey="score"
+                stroke={theme.accent}
+                fill={theme.accent}
+                fillOpacity={0.18}
+                strokeWidth={2}
+                dot={{ r: 3, fill: theme.accent, strokeWidth: 0 }}
+              />
+              <Tooltip
+                contentStyle={{
+                  background: isDark ? "#1C2333" : "#fff",
+                  border: "none",
+                  borderRadius: 10,
+                  fontSize: 12,
+                  color: isDark ? "white" : "#1C2333",
+                  fontFamily: "'DM Sans', sans-serif",
+                  boxShadow: "0 4px 16px rgba(0,0,0,0.2)",
+                }}
+                formatter={(value: number) => [`${value}/100`, "Score"]}
+              />
+            </RadarChart>
+          </ResponsiveContainer>
+          {/* Color legend dots */}
+          <div className="grid grid-cols-4 gap-x-2 gap-y-1.5 mt-1 px-2">
+            {WELLNESS_SCORES.map(d => (
+              <div key={d.label} className="flex items-center gap-1">
+                <div className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: d.color }} />
+                <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 9, color: ts }}>{d.label}</span>
+              </div>
+            ))}
           </div>
         </div>
 
