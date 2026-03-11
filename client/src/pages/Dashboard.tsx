@@ -9,7 +9,7 @@ import { motion } from "framer-motion";
 import {
   Bell, Search, TrendingUp, TrendingDown, Zap, Heart,
   Target, BarChart2, Activity, Users, BookOpen, Briefcase,
-  Leaf, Star, ChevronRight, Plus, Home, PieChart, User, Sparkles, DollarSign
+  Leaf, Star, ChevronRight, Plus, Home, PieChart, User, Sparkles, DollarSign, UserCheck, Video
 } from "lucide-react";
 import { AreaChart, Area, ResponsiveContainer, Tooltip } from "recharts";
 import { useTimeTheme } from "@/contexts/TimeThemeContext";
@@ -229,6 +229,35 @@ export default function Dashboard() {
                 </div>
                 <div className="flex-shrink-0 px-3 py-1.5 rounded-xl" style={{ background: "rgba(245,158,11,0.2)", border: "1px solid rgba(245,158,11,0.3)" }}>
                   <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 11, fontWeight: 700, color: "#F59E0B" }}>Start</span>
+                </div>
+              </motion.button>
+            </div>
+
+            {/* Coach Hub Card */}
+            <div className="px-5 mt-3">
+              <motion.button
+                onClick={() => setLocation("/coach")}
+                whileTap={{ scale: 0.97 }}
+                className="w-full rounded-2xl p-4 flex items-center gap-4"
+                style={{
+                  background: "linear-gradient(135deg, rgba(99,102,241,0.18) 0%, rgba(99,102,241,0.06) 100%)",
+                  border: "1.5px solid rgba(99,102,241,0.3)",
+                }}
+              >
+                <div className="w-12 h-12 rounded-2xl flex items-center justify-center flex-shrink-0" style={{ background: "rgba(99,102,241,0.15)", border: "1px solid rgba(99,102,241,0.3)" }}>
+                  <UserCheck size={22} color="#818CF8" />
+                </div>
+                <div className="flex-1 text-left">
+                  <p style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 14, fontWeight: 700, color: "white", marginBottom: 2 }}>
+                    Life Coach Hub
+                  </p>
+                  <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 12, color: "rgba(255,255,255,0.5)" }}>
+                    Dr. Amara Osei · <span style={{ color: "#34d399" }}>Online now</span>
+                  </p>
+                </div>
+                <div className="flex items-center gap-1.5 flex-shrink-0 px-3 py-1.5 rounded-xl" style={{ background: "rgba(99,102,241,0.2)", border: "1px solid rgba(99,102,241,0.3)" }}>
+                  <Video size={12} color="#818CF8" />
+                  <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 11, fontWeight: 700, color: "#818CF8" }}>Connect</span>
                 </div>
               </motion.button>
             </div>

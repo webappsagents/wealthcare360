@@ -24,6 +24,7 @@ import GoalDetail from "./pages/GoalDetail";
 import EditGoal from "./pages/EditGoal";
 import BankConnect from "./pages/BankConnect";
 import Settings from "./pages/Settings";
+import CoachHub from "./pages/CoachHub";
 
 function Router() {
   return (
@@ -45,6 +46,7 @@ function Router() {
       <Route path="/bank-connect" component={BankConnect} />
       <Route path="/checkin" component={DailyCheckIn} />
       <Route path="/settings" component={Settings} />
+      <Route path="/coach" component={CoachHub} />
       <Route path="/404" component={NotFound} />
       <Route component={NotFound} />
     </Switch>

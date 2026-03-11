@@ -6,7 +6,7 @@
 import { ReactNode } from "react";
 import { useLocation } from "wouter";
 import { useTimeTheme } from "@/contexts/TimeThemeContext";
-import { Sun, Moon, LayoutDashboard, Heart, Bell, User, TrendingUp } from "lucide-react";
+import { Sun, Moon, LayoutDashboard, Heart, Bell, User, TrendingUp, UserCheck } from "lucide-react";
 
 interface AppShellProps {
   children: ReactNode;
@@ -19,7 +19,7 @@ interface AppShellProps {
 const NAV_ITEMS = [
   { path: "/dashboard",      icon: LayoutDashboard, label: "Home"     },
   { path: "/wellness",       icon: Heart,           label: "Wellness" },
-  { path: "/financial",      icon: TrendingUp,      label: "Finance"  },
+  { path: "/coach",          icon: UserCheck,       label: "Coach"    },
   { path: "/notifications",  icon: Bell,            label: "Alerts"   },
   { path: "/profile",        icon: User,            label: "Profile"  },
 ];
