@@ -245,7 +245,14 @@ export default function Profile() {
               {section.items.map((item, i) => (
                 <button
                   key={item.label}
-                  className="w-full flex items-center gap-3 px-4 py-3.5 text-left transition-all"
+                  onClick={() => {
+                    if (item.label === "Linked Accounts") {
+                      setLocation("/bank-connect");
+                    } else {
+                      setLocation("/settings");
+                    }
+                  }}
+                  className="w-full flex items-center gap-3 px-4 py-3.5 text-left transition-all active:opacity-70"
                   style={{
                     background: card,
                     borderBottom: i < section.items.length - 1 ? `1px solid ${border}` : "none",

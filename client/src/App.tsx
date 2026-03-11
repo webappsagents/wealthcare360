@@ -23,6 +23,7 @@ import NewGoal from "./pages/NewGoal";
 import GoalDetail from "./pages/GoalDetail";
 import EditGoal from "./pages/EditGoal";
 import BankConnect from "./pages/BankConnect";
+import Settings from "./pages/Settings";
 
 function Router() {
   return (
@@ -43,6 +44,7 @@ function Router() {
       <Route path="/goals/:id" component={GoalDetail} />
       <Route path="/bank-connect" component={BankConnect} />
       <Route path="/checkin" component={DailyCheckIn} />
+      <Route path="/settings" component={Settings} />
       <Route path="/404" component={NotFound} />
       <Route component={NotFound} />
     </Switch>
