@@ -49,15 +49,17 @@ export default function NewGoal() {
 
   // Pre-select dimension from URL query param if present
   const urlParams = new URLSearchParams(window.location.search);
-  const preselected = (urlParams.get("dimension") as WellnessDimension) || "physical";
+  const preselected = (urlParams.get("dimension") as WellnessDimension) || null;
+  const isDimensionLocked = preselected !== null; // true when coming from a dimension page
 
-  const [step, setStep] = useState(0); // 0=dimension, 1=details, 2=confirm
+  // If dimension is pre-set, skip step 0 (dimension chooser) and start at step 1
+  const [step, setStep] = useState(isDimensionLocked ? 1 : 0); // 0=dimension, 1=details, 2=confirm
   const [form, setForm] = useState<FormState>({
-    dimension: preselected,
+    dimension: (preselected ?? "physical") as WellnessDimension,
     title: "",
     description: "",
     targetValue: "",
-    unit: UNIT_SUGGESTIONS[preselected][0],
+    unit: UNIT_SUGGESTIONS[(preselected ?? "physical") as WellnessDimension][0],
     deadline: "",
   });
   const [saved, setSaved] = useState(false);
@@ -109,23 +111,43 @@ export default function NewGoal() {
         {/* Header */}
         <div className="flex items-center gap-3 pt-2 pb-6">
           <button
-            onClick={() => (step > 0 && !saved ? setStep(step - 1) : setLocation(-1 as unknown as string))}
+            onClick={() => {
+              if (saved) return;
+              // If dimension is locked and we're at step 1, go back to the dimension page
+              if (isDimensionLocked && step === 1) {
+                setLocation(`/wellness/${form.dimension}`);
+              } else if (step > 0) {
+                setStep(step - 1);
+              } else {
+                setLocation(-1 as unknown as string);
+              }
+            }}
             className="w-9 h-9 rounded-full flex items-center justify-center transition-all active:scale-95"
             style={{ background: "rgba(255,255,255,0.1)", border: "1px solid rgba(255,255,255,0.15)" }}
           >
             <ChevronLeft size={18} color="white" />
           </button>
           <div className="flex-1">
-            <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 12, color: "rgba(255,255,255,0.5)", letterSpacing: "0.08em" }}>
-              NEW GOAL
-            </p>
+            <div className="flex items-center gap-2">
+              <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 12, color: "rgba(255,255,255,0.5)", letterSpacing: "0.08em" }}>
+                NEW GOAL
+              </p>
+              {isDimensionLocked && (
+                <span
+                  className="px-2 py-0.5 rounded-full text-xs font-semibold"
+                  style={{ background: `${dimColor}30`, color: dimColor, border: `1px solid ${dimColor}50`, fontFamily: "'DM Sans', sans-serif" }}
+                >
+                  {dimIcon} {selectedDim.label}
+                </span>
+              )}
+            </div>
             <h1 style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 18, fontWeight: 700, color: "white" }}>
               {step === 0 ? "Choose Dimension" : step === 1 ? "Set Your Goal" : "Review & Save"}
             </h1>
           </div>
-          {/* Step indicator */}
+          {/* Step indicator — show 2 dots when dimension is locked (no step 0) */}
           <div className="flex gap-1.5">
-            {[0, 1, 2].map((s) => (
+            {(isDimensionLocked ? [1, 2] : [0, 1, 2]).map((s) => (
               <div
                 key={s}
                 className="rounded-full transition-all"

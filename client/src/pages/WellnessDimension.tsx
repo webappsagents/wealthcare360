@@ -407,7 +407,7 @@ export default function WellnessDimension() {
           <button
             onClick={() => setLocation(`/goals/new?dimension=${slug}`)}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-full transition-all active:scale-95"
-            style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 12, fontWeight: 600, color: dim.color, background: `${dim.color}22`, border: `1px solid ${dim.color}44` }}
+            style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 12, fontWeight: 600, color: "rgba(255,255,255,0.85)", background: "rgba(255,255,255,0.12)", border: "1px solid rgba(255,255,255,0.2)" }}
           >
             <Plus size={13} />
             New Goal
