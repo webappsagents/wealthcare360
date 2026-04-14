@@ -1,33 +1,30 @@
 /**
  * WealthCare 360 — Settings Screen
  * Design: Obsidian Premium + Time-based sky theme
- * Sections: Profile, Account, Privacy & Security, Notifications,
- *           Linked Accounts, App Preferences, Help & Support, Sign Out
+ * Sections: Profile, Account, Coach Access, Privacy & Security,
+ *           Notifications, App Preferences, Help & Support, Sign Out
  */
 import { useState } from "react";
 import { useLocation } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
 import { useTimeTheme } from "@/contexts/TimeThemeContext";
+import { useAuth } from "@/_core/hooks/useAuth";
+import { trpc } from "@/lib/trpc";
 import AppShell from "@/components/AppShell";
 import {
   User, Shield, Bell, CreditCard, Palette, HelpCircle,
   ChevronRight, LogOut, Moon, Sun, Fingerprint, Lock,
   Smartphone, Globe, Eye, EyeOff, ToggleLeft, ToggleRight,
   Star, MessageCircle, FileText, ExternalLink, Check, X,
-  Wifi, Battery, Volume2, VolumeX, Mail, Phone
+  Wifi, Battery, Volume2, VolumeX, Mail, Phone, UserCheck,
+  ShieldCheck, ShieldOff, ChevronDown, ChevronUp
 } from "lucide-react";
 import { toast } from "sonner";
-
-interface ToggleSetting {
-  id: string;
-  label: string;
-  sub: string;
-  value: boolean;
-}
 
 export default function Settings() {
   const [, setLocation] = useLocation();
   const theme = useTimeTheme();
+  const { isAuthenticated } = useAuth();
   const ts = theme.textSecondary;
   const tp = theme.textPrimary;
 
@@ -49,7 +46,27 @@ export default function Settings() {
     analyticsOptIn: true,
   });
 
-  const [activeSection, setActiveSection] = useState<string | null>(null);
+  const [coachSectionOpen, setCoachSectionOpen] = useState(true);
+  const [revokingId, setRevokingId] = useState<number | null>(null);
+
+  const utils = trpc.useUtils();
+
+  // Fetch coaches who have access to this user's profile
+  const { data: myCoaches, isLoading: coachesLoading } = trpc.coach.getMyCoaches.useQuery(undefined, {
+    enabled: isAuthenticated,
+  });
+
+  const revokeAccess = trpc.coach.revokeMyCoachAccess.useMutation({
+    onSuccess: () => {
+      toast.success("Coach access revoked");
+      setRevokingId(null);
+      utils.coach.getMyCoaches.invalidate();
+    },
+    onError: () => {
+      toast.error("Failed to revoke access");
+      setRevokingId(null);
+    },
+  });
 
   const toggle = (key: string) => {
     setToggles(prev => ({ ...prev, [key]: !prev[key] }));
@@ -111,6 +128,24 @@ export default function Settings() {
     </div>
   );
 
+  // ── Status badge helper ──────────────────────────────────────────────────────
+  const statusBadge = (status: string) => {
+    const map: Record<string, { bg: string; color: string; label: string }> = {
+      active:  { bg: "rgba(16,185,129,0.15)",  color: "#34d399", label: "Active"  },
+      pending: { bg: "rgba(245,158,11,0.15)",  color: "#fbbf24", label: "Pending" },
+      revoked: { bg: "rgba(239,68,68,0.15)",   color: "#f87171", label: "Revoked" },
+    };
+    const s = map[status] ?? map.pending;
+    return (
+      <span
+        className="text-xs px-2.5 py-1 rounded-full font-medium"
+        style={{ background: s.bg, color: s.color, fontFamily: "'DM Sans', sans-serif" }}
+      >
+        {s.label}
+      </span>
+    );
+  };
+
   return (
     <AppShell>
       <div className="flex flex-col h-full overflow-y-auto" style={{ paddingBottom: 80 }}>
@@ -157,6 +192,186 @@ export default function Settings() {
             onClick={() => setLocation("/bank-connect")} />
           <NavRow icon={Star} label="Subscription Plan" sub="Premium — $9.99/mo" color="#f59e0b" />
         </SectionCard>
+
+        {/* ── Coach Access Section ─────────────────────────────────────────────── */}
+        <div className="mx-4 mb-3 rounded-2xl overflow-hidden"
+          style={{ background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.1)' }}>
+
+          {/* Section header — collapsible */}
+          <button
+            onClick={() => setCoachSectionOpen(v => !v)}
+            className="w-full flex items-center justify-between px-4 pt-3 pb-2"
+          >
+            <div className="flex items-center gap-2">
+              <UserCheck size={14} color="#a78bfa" />
+              <p className="text-xs font-semibold uppercase tracking-widest" style={{ color: ts }}>
+                Coach Access
+              </p>
+              {myCoaches && myCoaches.filter(c => c.access.status === "active").length > 0 && (
+                <span
+                  className="text-xs px-1.5 py-0.5 rounded-full font-semibold"
+                  style={{ background: "rgba(167,139,250,0.2)", color: "#c4b5fd" }}
+                >
+                  {myCoaches.filter(c => c.access.status === "active").length}
+                </span>
+              )}
+            </div>
+            {coachSectionOpen
+              ? <ChevronUp size={14} color={ts} />
+              : <ChevronDown size={14} color={ts} />}
+          </button>
+
+          <AnimatePresence initial={false}>
+            {coachSectionOpen && (
+              <motion.div
+                initial={{ height: 0, opacity: 0 }}
+                animate={{ height: "auto", opacity: 1 }}
+                exit={{ height: 0, opacity: 0 }}
+                transition={{ duration: 0.22, ease: "easeInOut" }}
+                style={{ overflow: "hidden" }}
+              >
+                <div className="divide-y" style={{ borderColor: 'rgba(255,255,255,0.06)' }}>
+
+                  {/* Privacy info banner */}
+                  <div className="px-4 py-3">
+                    <div
+                      className="rounded-xl p-3 flex items-start gap-3"
+                      style={{ background: "rgba(167,139,250,0.08)", border: "1px solid rgba(167,139,250,0.15)" }}
+                    >
+                      <ShieldCheck size={16} color="#a78bfa" className="flex-shrink-0 mt-0.5" />
+                      <p className="text-xs leading-relaxed" style={{ color: "rgba(196,181,253,0.7)", fontFamily: "'DM Sans', sans-serif" }}>
+                        Wellness coaches you approve can view your goals, check-in scores, and wellness profile. <strong style={{ color: "#c4b5fd" }}>Financial account data is never shared.</strong> You can revoke access at any time below.
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Coach list */}
+                  {coachesLoading ? (
+                    <div className="px-4 py-4 flex items-center gap-3">
+                      <div
+                        className="w-5 h-5 rounded-full border-2 border-violet-500/30 border-t-violet-500 animate-spin flex-shrink-0"
+                      />
+                      <p className="text-xs" style={{ color: ts, fontFamily: "'DM Sans', sans-serif" }}>
+                        Loading coaches...
+                      </p>
+                    </div>
+                  ) : !myCoaches || myCoaches.length === 0 ? (
+                    <div className="px-4 py-5 flex flex-col items-center text-center gap-2">
+                      <div
+                        className="w-10 h-10 rounded-full flex items-center justify-center"
+                        style={{ background: "rgba(255,255,255,0.05)" }}
+                      >
+                        <UserCheck size={18} color={ts} />
+                      </div>
+                      <p className="text-sm font-medium" style={{ color: tp }}>No coaches connected</p>
+                      <p className="text-xs max-w-xs" style={{ color: ts, fontFamily: "'DM Sans', sans-serif" }}>
+                        When a wellness coach sends you an invite link, it will appear here for you to approve.
+                      </p>
+                    </div>
+                  ) : (
+                    myCoaches.map(({ access, coach, profile }) => (
+                      <div
+                        key={access.id}
+                        className="px-4 py-3"
+                      >
+                        <div className="flex items-center gap-3">
+                          {/* Coach avatar */}
+                          <div
+                            className="w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold text-white flex-shrink-0"
+                            style={{ background: "linear-gradient(135deg, #7C3AED, #4F46E5)" }}
+                          >
+                            {(coach?.name ?? profile?.displayName ?? "C")[0]?.toUpperCase()}
+                          </div>
+
+                          {/* Coach info */}
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <p className="text-sm font-semibold" style={{ color: tp, fontFamily: "'DM Sans', sans-serif" }}>
+                                {profile?.displayName ?? coach?.name ?? "Wellness Coach"}
+                              </p>
+                              {statusBadge(access.status)}
+                            </div>
+                            {profile?.title && (
+                              <p className="text-xs mt-0.5 truncate" style={{ color: ts, fontFamily: "'DM Sans', sans-serif" }}>
+                                {profile.title}
+                              </p>
+                            )}
+                            {access.grantedAt && (
+                              <p className="text-xs mt-0.5" style={{ color: ts, fontFamily: "'DM Sans', sans-serif" }}>
+                                Access granted{" "}
+                                {new Date(access.grantedAt).toLocaleDateString("en-US", {
+                                  month: "short",
+                                  day: "numeric",
+                                  year: "numeric",
+                                })}
+                              </p>
+                            )}
+                          </div>
+
+                          {/* Revoke button — only for active */}
+                          {access.status === "active" && (
+                            <div className="flex-shrink-0">
+                              {revokingId === access.id ? (
+                                <div className="flex items-center gap-2">
+                                  <button
+                                    onClick={() => setRevokingId(null)}
+                                    className="text-xs px-2 py-1 rounded-lg"
+                                    style={{ color: ts, background: "rgba(255,255,255,0.06)", fontFamily: "'DM Sans', sans-serif" }}
+                                  >
+                                    Cancel
+                                  </button>
+                                  <button
+                                    onClick={() => revokeAccess.mutate({ coachId: access.coachId })}
+                                    disabled={revokeAccess.isPending}
+                                    className="text-xs px-2 py-1 rounded-lg font-semibold"
+                                    style={{ background: "rgba(239,68,68,0.2)", color: "#f87171", fontFamily: "'DM Sans', sans-serif" }}
+                                  >
+                                    {revokeAccess.isPending ? "..." : "Confirm"}
+                                  </button>
+                                </div>
+                              ) : (
+                                <button
+                                  onClick={() => setRevokingId(access.id)}
+                                  className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-xl transition-all active:scale-95"
+                                  style={{
+                                    background: "rgba(239,68,68,0.1)",
+                                    border: "1px solid rgba(239,68,68,0.2)",
+                                    color: "#f87171",
+                                    fontFamily: "'DM Sans', sans-serif",
+                                  }}
+                                >
+                                  <ShieldOff size={12} />
+                                  Revoke
+                                </button>
+                              )}
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Coach bio snippet */}
+                        {profile?.bio && access.status === "active" && (
+                          <p
+                            className="text-xs mt-2 ml-13 leading-relaxed"
+                            style={{ color: ts, fontFamily: "'DM Sans', sans-serif", paddingLeft: "3.25rem" }}
+                          >
+                            {profile.bio.length > 100 ? `${profile.bio.slice(0, 100)}…` : profile.bio}
+                          </p>
+                        )}
+                      </div>
+                    ))
+                  )}
+
+                  {/* Footer hint */}
+                  <div className="px-4 py-2.5">
+                    <p className="text-xs" style={{ color: ts, fontFamily: "'DM Sans', sans-serif" }}>
+                      To add a coach, ask them to send you an invite link. Tapping the link while signed in will bring you to an approval screen.
+                    </p>
+                  </div>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
 
         {/* Privacy & Security */}
         <SectionCard title="Privacy & Security">

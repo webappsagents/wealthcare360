@@ -56,3 +56,10 @@
 - [x] Toast notifications throughout
 - [x] Responsive grid layouts
 - [x] Unit tests (9 passing)
+
+## Coach Access in Settings
+- [x] Add Coach Access section to Settings page
+- [x] Show list of coaches with active/pending/revoked status
+- [x] Revoke coach access button with confirmation
+- [x] Privacy explainer card
+- [x] Empty state when no coaches connected
