@@ -32,6 +32,7 @@ import ClientProfile from "./pages/coach/ClientProfile";
 import CoachSessions from "./pages/coach/CoachSessions";
 import CoachMessages from "./pages/coach/CoachMessages";
 import CoachAccess from "./pages/coach/CoachAccess";
+import SpendingAlerts from "./pages/coach/SpendingAlerts";
 import CoachAccessAccept from "./pages/CoachAccessAccept";
 import Documents from "./pages/Documents";
 import Transactions from "./pages/Transactions";
@@ -72,6 +73,7 @@ function Router() {
       <Route path="/coach-portal/sessions" component={CoachSessions} />
       <Route path="/coach-portal/messages" component={CoachMessages} />
       <Route path="/coach-portal/access" component={CoachAccess} />
+      <Route path="/coach-portal/clients/:clientId/alerts" component={SpendingAlerts} />
 
       <Route path="/404" component={NotFound} />
       <Route component={NotFound} />

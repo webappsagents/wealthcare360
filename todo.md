@@ -93,3 +93,26 @@
 - [x] Client: Spending summary chart (Recharts bar/donut by category)
 - [x] Coach Portal: Transactions tab on client profile (read-only + categorize)
 - [x] Route: /transactions added to app navigation
+
+## Plaid Webhook Integration
+- [ ] Extend transactions schema: add plaidTransactionId unique field, accountId, plaidAccountId
+- [ ] Server: POST /api/plaid/webhook Express route (outside tRPC) to receive Plaid events
+- [ ] Server: syncPlaidTransactions procedure — fetch 120-day transactions from Plaid API and upsert
+- [ ] Server: Plaid webhook signature verification (x-plaid-verification header)
+- [ ] Server: Handle TRANSACTIONS_SYNC, DEFAULT_UPDATE, HISTORICAL_UPDATE event types
+- [ ] Client: "Sync Now" button on Transactions page to trigger manual sync
+- [ ] Client: Last synced timestamp display on Transactions page
+
+## Document Sharing Toggle
+- [ ] Server: toggleDocumentShare procedure (sets/clears sharedWithCoachId)
+- [ ] Client: Share toggle on each document card in Documents page
+- [ ] Client: Visual indicator showing which coach the doc is shared with
+- [ ] Client: Only show toggle when user has an active coach connection
+
+## Spending Alert System
+- [ ] DB schema: spendingAlerts table (id, coachId, clientId, category, thresholdAmount, period, isActive)
+- [ ] Server: createAlert, updateAlert, deleteAlert, listAlerts procedures (coach only)
+- [ ] Server: checkAndFireAlerts — called after transaction sync, compares spend vs thresholds
+- [ ] Server: notifyOwner integration — fires notification to coach when threshold breached
+- [ ] Coach Portal: Spending Alerts tab on client profile (set category + amount + period)
+- [ ] Client: Alert badge on Transactions page when a threshold is near/exceeded

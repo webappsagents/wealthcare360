@@ -148,25 +148,34 @@ export default function ClientProfile() {
           >
             ← Back to Clients
           </button>
-          <div className="flex items-center gap-4">
-            <div
-              className="w-14 h-14 rounded-2xl flex items-center justify-center text-xl font-bold text-white flex-shrink-0"
-              style={{ background: "linear-gradient(135deg, #7C3AED, #4F46E5)" }}
-            >
-              {(client.name ?? "?")[0]?.toUpperCase()}
-            </div>
-            <div>
-              <h1
-                className="text-2xl font-bold text-white"
-                style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}
+          <div className="flex items-start justify-between gap-4">
+            <div className="flex items-center gap-4">
+              <div
+                className="w-14 h-14 rounded-2xl flex items-center justify-center text-xl font-bold text-white flex-shrink-0"
+                style={{ background: "linear-gradient(135deg, #7C3AED, #4F46E5)" }}
               >
-                {client.name ?? "Unknown Client"}
-              </h1>
-              <p className="text-white/40 text-sm" style={{ fontFamily: "'DM Sans', sans-serif" }}>
-                {client.email ?? "No email"} · Member since{" "}
-                {new Date(client.createdAt).toLocaleDateString("en-US", { month: "long", year: "numeric" })}
-              </p>
+                {(client.name ?? "?")[0]?.toUpperCase()}
+              </div>
+              <div>
+                <h1
+                  className="text-2xl font-bold text-white"
+                  style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}
+                >
+                  {client.name ?? "Unknown Client"}
+                </h1>
+                <p className="text-white/40 text-sm" style={{ fontFamily: "'DM Sans', sans-serif" }}>
+                  {client.email ?? "No email"} · Member since{" "}
+                  {new Date(client.createdAt).toLocaleDateString("en-US", { month: "long", year: "numeric" })}
+                </p>
+              </div>
             </div>
+            <button
+              onClick={() => setLocation(`/coach-portal/clients/${clientId}/alerts`)}
+              className="flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold transition-all flex-shrink-0"
+              style={{ background: "rgba(99,102,241,0.12)", border: "1px solid rgba(99,102,241,0.25)", color: "#a5b4fc" }}
+            >
+              🔔 Spending Alerts
+            </button>
           </div>
         </div>
 

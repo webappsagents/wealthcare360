@@ -68,6 +68,7 @@ export default function Documents() {
   const [showUploadSheet, setShowUploadSheet] = useState(false);
   const [deletingId, setDeletingId] = useState<number | null>(null);
   const [downloadingId, setDownloadingId] = useState<number | null>(null);
+  const [sharingDocId, setSharingDocId] = useState<number | null>(null); // doc being toggled
 
   // Upload form state
   const [uploadFile, setUploadFile] = useState<File | null>(null);
@@ -78,6 +79,35 @@ export default function Documents() {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const utils = trpc.useUtils();
+
+  // Fetch active coach connections so we know who to share with
+  const { data: coachAccess } = trpc.coach.getMyCoaches.useQuery(undefined, {
+    enabled: isAuthenticated,
+  });
+  const activeCoaches = (coachAccess ?? []).filter((a: any) => a.status === "active");
+
+  const updateSharingMutation = trpc.documents.updateSharing.useMutation({
+    onMutate: async ({ documentId, shareWithCoachId }) => {
+      // Optimistic update
+      await utils.documents.listDocuments.cancel();
+      const prev = utils.documents.listDocuments.getData(undefined);
+      utils.documents.listDocuments.setData(undefined, (old: any) =>
+        (old ?? []).map((d: any) =>
+          d.id === documentId ? { ...d, sharedWithCoachId: shareWithCoachId } : d
+        )
+      );
+      return { prev };
+    },
+    onError: (_err, _vars, ctx) => {
+      utils.documents.listDocuments.setData(undefined, ctx?.prev);
+      toast.error("Share update failed");
+    },
+    onSuccess: (_data, vars) => {
+      toast.success(vars.shareWithCoachId ? "Shared with coach" : "Unshared from coach");
+      setSharingDocId(null);
+    },
+    onSettled: () => utils.documents.listDocuments.invalidate(),
+  });
 
   const { data: docs, isLoading } = trpc.documents.listDocuments.useQuery(undefined, {
     enabled: isAuthenticated,
@@ -305,8 +335,90 @@ export default function Documents() {
                   </div>
 
                   {/* Actions */}
-                  <div className="flex items-center gap-2 mt-3 pt-3"
+                  <div className="flex flex-col gap-2 mt-3 pt-3"
                     style={{ borderTop: "1px solid rgba(255,255,255,0.06)" }}>
+
+                    {/* Share toggle — only show if user has active coaches */}
+                    {activeCoaches.length > 0 && (
+                      <div className="flex items-center justify-between py-1">
+                        <div className="flex items-center gap-2">
+                          <Share2 size={12} color={doc.sharedWithCoachId ? "#34d399" : "rgba(255,255,255,0.3)"} />
+                          <span className="text-xs" style={{ color: doc.sharedWithCoachId ? "#34d399" : "rgba(255,255,255,0.4)" }}>
+                            {doc.sharedWithCoachId ? "Shared with coach" : "Not shared with coach"}
+                          </span>
+                        </div>
+                        {activeCoaches.length === 1 ? (
+                          // Single coach — simple toggle
+                          <button
+                            disabled={updateSharingMutation.isPending && sharingDocId === doc.id}
+                            onClick={() => {
+                              setSharingDocId(doc.id);
+                              const coachUserId = (activeCoaches[0] as any).coachUserId ?? (activeCoaches[0] as any).coachId;
+                              updateSharingMutation.mutate({
+                                documentId: doc.id,
+                                shareWithCoachId: doc.sharedWithCoachId ? null : coachUserId,
+                              });
+                            }}
+                            className="relative w-10 h-5 rounded-full transition-all flex-shrink-0"
+                            style={{
+                              background: doc.sharedWithCoachId ? "rgba(52,211,153,0.3)" : "rgba(255,255,255,0.1)",
+                              border: doc.sharedWithCoachId ? "1px solid rgba(52,211,153,0.4)" : "1px solid rgba(255,255,255,0.15)",
+                            }}
+                          >
+                            <span
+                              className="absolute top-0.5 w-4 h-4 rounded-full transition-all"
+                              style={{
+                                background: doc.sharedWithCoachId ? "#34d399" : "rgba(255,255,255,0.35)",
+                                left: doc.sharedWithCoachId ? "calc(100% - 18px)" : "2px",
+                              }}
+                            />
+                          </button>
+                        ) : (
+                          // Multiple coaches — show picker
+                          <button
+                            onClick={() => setSharingDocId(sharingDocId === doc.id ? null : doc.id)}
+                            className="text-xs px-2.5 py-1 rounded-lg transition-all"
+                            style={{ background: "rgba(99,102,241,0.12)", color: "#a5b4fc" }}
+                          >
+                            Manage
+                          </button>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Multi-coach picker */}
+                    {sharingDocId === doc.id && activeCoaches.length > 1 && (
+                      <div className="rounded-xl p-3 flex flex-col gap-2"
+                        style={{ background: "rgba(99,102,241,0.08)", border: "1px solid rgba(99,102,241,0.15)" }}>
+                        <p className="text-xs font-semibold" style={{ color: "#a5b4fc" }}>Share with coach:</p>
+                        {activeCoaches.map((coach: any) => {
+                          const coachUserId = coach.coachUserId ?? coach.coachId;
+                          const isShared = doc.sharedWithCoachId === coachUserId;
+                          return (
+                            <button
+                              key={coachUserId}
+                              onClick={() => updateSharingMutation.mutate({
+                                documentId: doc.id,
+                                shareWithCoachId: isShared ? null : coachUserId,
+                              })}
+                              className="flex items-center justify-between px-3 py-2 rounded-lg text-xs transition-all"
+                              style={{
+                                background: isShared ? "rgba(52,211,153,0.1)" : "rgba(255,255,255,0.04)",
+                                border: isShared ? "1px solid rgba(52,211,153,0.25)" : "1px solid rgba(255,255,255,0.08)",
+                                color: isShared ? "#34d399" : "rgba(255,255,255,0.7)",
+                              }}
+                            >
+                              <span>{coach.coachName ?? "Coach"}</span>
+                              {isShared && <CheckCircle size={12} />}
+                            </button>
+                          );
+                        })}
+                        <button onClick={() => setSharingDocId(null)}
+                          className="text-xs text-center pt-1" style={{ color: "rgba(255,255,255,0.3)" }}>Done</button>
+                      </div>
+                    )}
+
+                    <div className="flex items-center gap-2">
                     <button
                       onClick={() => setDownloadingId(doc.id)}
                       disabled={downloadingId === doc.id}
@@ -344,7 +456,8 @@ export default function Documents() {
                         Delete
                       </button>
                     )}
-                  </div>
+                    </div>{/* end flex items-center gap-2 */}
+                  </div>{/* end actions */}
                 </motion.div>
               );
             })

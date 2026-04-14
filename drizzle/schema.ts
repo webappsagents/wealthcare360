@@ -196,3 +196,43 @@ export const transactions = mysqlTable("transactions", {
 
 export type Transaction = typeof transactions.$inferSelect;
 export type InsertTransaction = typeof transactions.$inferInsert;
+
+// ─── Plaid Items (linked bank accounts) ─────────────────────────────────────
+export const plaidItems = mysqlTable("plaid_items", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  plaidItemId: varchar("plaidItemId", { length: 128 }).notNull().unique(),
+  plaidAccessToken: varchar("plaidAccessToken", { length: 512 }).notNull(),
+  institutionId: varchar("institutionId", { length: 64 }),
+  institutionName: varchar("institutionName", { length: 128 }),
+  lastSyncedAt: timestamp("lastSyncedAt"),
+  syncCursor: varchar("syncCursor", { length: 512 }), // Plaid /transactions/sync cursor
+  isActive: boolean("isActive").default(true).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type PlaidItem = typeof plaidItems.$inferSelect;
+export type InsertPlaidItem = typeof plaidItems.$inferInsert;
+
+// ─── Spending Alerts ─────────────────────────────────────────────────────────
+// Coaches set category spend thresholds for clients; system fires notification on breach.
+export const spendingAlerts = mysqlTable("spending_alerts", {
+  id: int("id").autoincrement().primaryKey(),
+  coachId: int("coachId").notNull(),
+  clientId: int("clientId").notNull(),
+  category: mysqlEnum("category", [
+    "housing", "food", "transport", "health", "entertainment",
+    "shopping", "education", "savings", "income", "utilities",
+    "insurance", "subscriptions", "travel", "personal_care", "other",
+  ]).notNull(),
+  thresholdAmount: float("thresholdAmount").notNull(),
+  period: mysqlEnum("period", ["weekly", "monthly", "rolling_30", "rolling_120"]).default("monthly").notNull(),
+  isActive: boolean("isActive").default(true).notNull(),
+  lastFiredAt: timestamp("lastFiredAt"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type SpendingAlert = typeof spendingAlerts.$inferSelect;
+export type InsertSpendingAlert = typeof spendingAlerts.$inferInsert;
