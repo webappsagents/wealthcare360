@@ -3,6 +3,8 @@ import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
 import { publicProcedure, router } from "./_core/trpc";
 import { coachRouter } from "./routers/coach";
+import { documentsRouter } from "./routers/documents";
+import { transactionsRouter } from "./routers/transactions";
 
 export const appRouter = router({
     // if you need to use socket.io, read and register route in server/_core/index.ts, all api should start with '/api/' so that the gateway can route correctly
@@ -19,6 +21,8 @@ export const appRouter = router({
   }),
 
   coach: coachRouter,
+  documents: documentsRouter,
+  transactions: transactionsRouter,
 });
 
 export type AppRouter = typeof appRouter;

@@ -71,3 +71,25 @@
 - [x] Load message history between user and coach
 - [x] Real-time optimistic message updates
 - [x] Unread message count badge on coach card
+
+## Secure Document Portal
+- [x] DB schema: documents table (id, ownerId, coachId, fileName, fileKey, fileUrl, mimeType, sizeBytes, category, isSharedWithCoach, uploadedAt)
+- [x] Server: uploadDocument procedure (presigned S3 put + DB record)
+- [x] Server: listDocuments procedure (client sees own docs, coach sees shared docs)
+- [x] Server: deleteDocument procedure (owner only)
+- [x] Server: getDocumentDownloadUrl procedure (presigned GET, access-controlled)
+- [x] Client: Documents page with upload button, file list, category filter, share toggle
+- [x] Client: Secure upload flow with progress indicator and file type validation
+- [x] Coach Portal: Documents tab on client profile page
+- [x] Route: /documents added to app navigation
+
+## Transaction Viewer (120 Days)
+- [x] DB schema: transactions table (id, userId, accountId, date, description, amount, currency, category, customCategory, merchantName, pending)
+- [x] Server: getTransactions procedure (120-day filter, pagination)
+- [x] Server: categorizeTransaction procedure (update custom category)
+- [x] Server: getTransactionSummary procedure (totals by category)
+- [x] Client: Transactions page with 120-day range, search, category filter, sort
+- [x] Client: Category editor (tap transaction to reassign category)
+- [x] Client: Spending summary chart (Recharts bar/donut by category)
+- [x] Coach Portal: Transactions tab on client profile (read-only + categorize)
+- [x] Route: /transactions added to app navigation

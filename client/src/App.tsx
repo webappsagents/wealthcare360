@@ -33,6 +33,8 @@ import CoachSessions from "./pages/coach/CoachSessions";
 import CoachMessages from "./pages/coach/CoachMessages";
 import CoachAccess from "./pages/coach/CoachAccess";
 import CoachAccessAccept from "./pages/CoachAccessAccept";
+import Documents from "./pages/Documents";
+import Transactions from "./pages/Transactions";
 
 function Router() {
   return (
@@ -56,6 +58,8 @@ function Router() {
       <Route path="/checkin" component={DailyCheckIn} />
       <Route path="/settings" component={Settings} />
       <Route path="/coach" component={CoachHub} />
+      <Route path="/documents" component={Documents} />
+      <Route path="/transactions" component={Transactions} />
 
       {/* ── Coach Access Accept (client-side) ── */}
       <Route path="/coach-access/accept" component={CoachAccessAccept} />

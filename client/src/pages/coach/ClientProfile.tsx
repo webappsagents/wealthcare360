@@ -16,7 +16,7 @@ const DIMENSIONS = [
   { key: "spiritual", label: "Spiritual", color: "#A78BFA", icon: "✨" },
 ];
 
-type Tab = "overview" | "goals" | "checkins" | "notes" | "messages";
+type Tab = "overview" | "goals" | "checkins" | "notes" | "messages" | "documents" | "transactions";
 
 export default function ClientProfile() {
   const { user, isAuthenticated, loading } = useAuth();
@@ -132,6 +132,8 @@ export default function ClientProfile() {
     { id: "checkins", label: "Check-ins", icon: "📅" },
     { id: "notes", label: `Notes (${notes.length})`, icon: "📝" },
     { id: "messages", label: "Message", icon: "💬" },
+    { id: "documents", label: "Documents", icon: "📁" },
+    { id: "transactions", label: "Spending", icon: "💳" },
   ];
 
   return (
@@ -510,6 +512,14 @@ export default function ClientProfile() {
               </button>
             </div>
           </div>
+        )}
+
+        {activeTab === "documents" && (
+          <CoachDocumentsTab clientId={clientId} clientName={client.name ?? "Client"} />
+        )}
+
+        {activeTab === "transactions" && (
+          <CoachTransactionsTab clientId={clientId} clientName={client.name ?? "Client"} />
         )}
       </div>
     </CoachLayout>
@@ -969,6 +979,267 @@ function GoalGroup({
           );
         })}
       </div>
+    </div>
+  );
+}
+
+// ─── Coach Documents Tab ──────────────────────────────────────────────────────
+function CoachDocumentsTab({ clientId, clientName }: { clientId: number; clientName: string }) {
+  const [downloadingId, setDownloadingId] = useState<number | null>(null);
+  const { data, isLoading } = trpc.documents.listDocuments.useQuery(
+    { clientId },
+    { enabled: !!clientId }
+  );
+
+  const { data: downloadData } = trpc.documents.getDownloadUrl.useQuery(
+    { documentId: downloadingId ?? 0 },
+    { enabled: !!downloadingId }
+  );
+
+  if (downloadData && downloadingId) {
+    window.open(downloadData.url, "_blank");
+    setDownloadingId(null);
+  }
+
+  const docs = Array.isArray(data) ? data : [];
+
+  function formatBytes(bytes: number) {
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <h2 className="text-white font-semibold" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
+          {clientName.split(" ")[0]}'s Documents
+        </h2>
+        <span
+          className="text-xs px-2.5 py-1 rounded-full"
+          style={{ background: "rgba(99,102,241,0.15)", color: "#a5b4fc", fontFamily: "'DM Sans', sans-serif" }}
+        >
+          Read-only
+        </span>
+      </div>
+
+      {isLoading ? (
+        <div className="flex items-center justify-center py-10">
+          <div className="w-6 h-6 rounded-full border-2 border-violet-500/30 border-t-violet-500 animate-spin" />
+        </div>
+      ) : docs.length === 0 ? (
+        <div className="flex flex-col items-center justify-center py-10 text-center">
+          <div className="text-3xl mb-3">📁</div>
+          <p className="text-white/40 text-sm" style={{ fontFamily: "'DM Sans', sans-serif" }}>
+            No documents uploaded yet.
+          </p>
+          <p className="text-white/25 text-xs mt-1" style={{ fontFamily: "'DM Sans', sans-serif" }}>
+            The client can upload documents from their app.
+          </p>
+        </div>
+      ) : (
+        <div className="space-y-2">
+          {docs.map((doc: any) => (
+            <div
+              key={doc.id}
+              className="flex items-center gap-3 p-4 rounded-xl"
+              style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.07)" }}
+            >
+              <div
+                className="w-10 h-10 rounded-xl flex items-center justify-center text-lg flex-shrink-0"
+                style={{ background: "rgba(99,102,241,0.12)", border: "1px solid rgba(99,102,241,0.2)" }}
+              >
+                📄
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-white text-sm font-medium truncate" style={{ fontFamily: "'DM Sans', sans-serif" }}>
+                  {doc.originalName}
+                </p>
+                <p className="text-white/30 text-xs" style={{ fontFamily: "'DM Sans', sans-serif" }}>
+                  {doc.category} · {formatBytes(doc.fileSize)} · {new Date(doc.createdAt).toLocaleDateString()}
+                </p>
+              </div>
+              <button
+                onClick={() => setDownloadingId(doc.id)}
+                className="text-violet-400 text-xs hover:text-violet-300 transition-colors flex-shrink-0"
+                style={{ fontFamily: "'DM Sans', sans-serif" }}
+              >
+                ↓ View
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── Coach Transactions Tab ───────────────────────────────────────────────────
+const COACH_CATEGORIES = [
+  { id: "housing", label: "Housing", color: "#6366f1", emoji: "🏠" },
+  { id: "food", label: "Food", color: "#f59e0b", emoji: "🍔" },
+  { id: "transport", label: "Transport", color: "#3b82f6", emoji: "🚗" },
+  { id: "health", label: "Health", color: "#ef4444", emoji: "🏥" },
+  { id: "entertainment", label: "Entertainment", color: "#ec4899", emoji: "🎬" },
+  { id: "shopping", label: "Shopping", color: "#8b5cf6", emoji: "🛍️" },
+  { id: "education", label: "Education", color: "#06b6d4", emoji: "📚" },
+  { id: "savings", label: "Savings", color: "#10b981", emoji: "💰" },
+  { id: "income", label: "Income", color: "#34d399", emoji: "💵" },
+  { id: "utilities", label: "Utilities", color: "#64748b", emoji: "⚡" },
+  { id: "insurance", label: "Insurance", color: "#0ea5e9", emoji: "🛡️" },
+  { id: "subscriptions", label: "Subscriptions", color: "#a855f7", emoji: "🔄" },
+  { id: "travel", label: "Travel", color: "#f97316", emoji: "✈️" },
+  { id: "personal_care", label: "Personal Care", color: "#fb7185", emoji: "💅" },
+  { id: "other", label: "Other", color: "#94a3b8", emoji: "📦" },
+] as const;
+
+function getCoachCat(id: string | null | undefined) {
+  return COACH_CATEGORIES.find(c => c.id === id) ?? COACH_CATEGORIES[COACH_CATEGORIES.length - 1];
+}
+
+function CoachTransactionsTab({ clientId, clientName }: { clientId: number; clientName: string }) {
+  const { data, isLoading } = trpc.transactions.getTransactions.useQuery(
+    { clientId, limit: 500 },
+    { enabled: !!clientId }
+  );
+
+  const txns = data?.transactions ?? [];
+
+  const totalSpend = txns
+    .filter((t: any) => t.amount > 0)
+    .reduce((sum: number, t: any) => sum + t.amount, 0);
+
+  const totalIncome = txns
+    .filter((t: any) => t.amount < 0)
+    .reduce((sum: number, t: any) => sum + Math.abs(t.amount), 0);
+
+  // Group by category for summary
+  const catSummary = COACH_CATEGORIES.map(cat => ({
+    ...cat,
+    total: txns
+      .filter((t: any) => t.customCategory === cat.id && t.amount > 0)
+      .reduce((sum: number, t: any) => sum + t.amount, 0),
+  })).filter(c => c.total > 0).sort((a, b) => b.total - a.total);
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <h2 className="text-white font-semibold" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
+          {clientName.split(" ")[0]}'s Spending (120 days)
+        </h2>
+        <span
+          className="text-xs px-2.5 py-1 rounded-full"
+          style={{ background: "rgba(99,102,241,0.15)", color: "#a5b4fc", fontFamily: "'DM Sans', sans-serif" }}
+        >
+          Read-only
+        </span>
+      </div>
+
+      {/* Summary pills */}
+      <div className="grid grid-cols-2 gap-2">
+        <div className="rounded-xl p-3" style={{ background: "rgba(239,68,68,0.08)", border: "1px solid rgba(239,68,68,0.15)" }}>
+          <p className="text-xs mb-0.5" style={{ color: "#f87171", fontFamily: "'DM Sans', sans-serif" }}>Total Spent</p>
+          <p className="text-lg font-bold" style={{ color: "#fca5a5", fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
+            ${totalSpend.toLocaleString(undefined, { maximumFractionDigits: 0 })}
+          </p>
+        </div>
+        <div className="rounded-xl p-3" style={{ background: "rgba(16,185,129,0.08)", border: "1px solid rgba(16,185,129,0.15)" }}>
+          <p className="text-xs mb-0.5" style={{ color: "#34d399", fontFamily: "'DM Sans', sans-serif" }}>Total Income</p>
+          <p className="text-lg font-bold" style={{ color: "#6ee7b7", fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
+            ${totalIncome.toLocaleString(undefined, { maximumFractionDigits: 0 })}
+          </p>
+        </div>
+      </div>
+
+      {isLoading ? (
+        <div className="flex items-center justify-center py-10">
+          <div className="w-6 h-6 rounded-full border-2 border-violet-500/30 border-t-violet-500 animate-spin" />
+        </div>
+      ) : txns.length === 0 ? (
+        <div className="flex flex-col items-center justify-center py-10 text-center">
+          <div className="text-3xl mb-3">💳</div>
+          <p className="text-white/40 text-sm" style={{ fontFamily: "'DM Sans', sans-serif" }}>
+            No transactions available.
+          </p>
+          <p className="text-white/25 text-xs mt-1" style={{ fontFamily: "'DM Sans', sans-serif" }}>
+            The client needs to connect a bank account.
+          </p>
+        </div>
+      ) : (
+        <>
+          {/* Category breakdown */}
+          {catSummary.length > 0 && (
+            <div
+              className="rounded-2xl p-4 space-y-2"
+              style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.07)" }}
+            >
+              <p className="text-white/50 text-xs uppercase tracking-widest mb-3" style={{ fontFamily: "'DM Sans', sans-serif" }}>
+                Category Breakdown
+              </p>
+              {catSummary.slice(0, 8).map(cat => (
+                <div key={cat.id} className="flex items-center gap-2">
+                  <span className="text-sm w-5">{cat.emoji}</span>
+                  <div className="flex-1">
+                    <div className="flex items-center justify-between mb-0.5">
+                      <p className="text-xs" style={{ color: cat.color, fontFamily: "'DM Sans', sans-serif" }}>{cat.label}</p>
+                      <p className="text-xs font-semibold text-white" style={{ fontFamily: "'DM Sans', sans-serif" }}>
+                        ${cat.total.toFixed(0)}
+                      </p>
+                    </div>
+                    <div className="h-1 rounded-full bg-white/10 overflow-hidden">
+                      <div
+                        className="h-full rounded-full"
+                        style={{ width: `${Math.min((cat.total / totalSpend) * 100, 100)}%`, background: cat.color }}
+                      />
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Recent transactions */}
+          <div>
+            <p className="text-white/40 text-xs uppercase tracking-widest mb-3" style={{ fontFamily: "'DM Sans', sans-serif" }}>
+              Recent Transactions
+            </p>
+            <div className="space-y-2">
+              {txns.slice(0, 20).map((txn: any) => {
+                const cat = getCoachCat(txn.customCategory);
+                const isIncome = txn.amount < 0;
+                return (
+                  <div
+                    key={txn.id}
+                    className="flex items-center gap-3 p-3 rounded-xl"
+                    style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.05)" }}
+                  >
+                    <div
+                      className="w-9 h-9 rounded-xl flex items-center justify-center text-base flex-shrink-0"
+                      style={{ background: `${cat.color}18`, border: `1px solid ${cat.color}25` }}
+                    >
+                      {cat.emoji}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-white text-sm truncate" style={{ fontFamily: "'DM Sans', sans-serif" }}>
+                        {txn.merchantName ?? txn.description}
+                      </p>
+                      <p className="text-xs" style={{ color: cat.color, fontFamily: "'DM Sans', sans-serif" }}>
+                        {cat.label} · {txn.date}
+                      </p>
+                    </div>
+                    <p
+                      className="text-sm font-semibold flex-shrink-0"
+                      style={{ color: isIncome ? "#34d399" : "#f1f5f9", fontFamily: "'Plus Jakarta Sans', sans-serif" }}
+                    >
+                      {isIncome ? "+" : "-"}${Math.abs(txn.amount).toFixed(2)}
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </>
+      )}
     </div>
   );
 }

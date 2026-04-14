@@ -145,3 +145,54 @@ export const coachNotes = mysqlTable("coach_notes", {
 });
 
 export type CoachNote = typeof coachNotes.$inferSelect;
+
+// ─── Secure Documents ─────────────────────────────────────────────────────────────────────────────────
+// Files uploaded by clients; optionally shared with their connected coach.
+export const documents = mysqlTable("documents", {
+  id: int("id").autoincrement().primaryKey(),
+  ownerId: int("ownerId").notNull(),           // references users.id
+  sharedWithCoachId: int("sharedWithCoachId"), // null = private; set = shared with this coach
+  fileName: varchar("fileName", { length: 255 }).notNull(),
+  fileKey: varchar("fileKey", { length: 512 }).notNull(), // S3 key
+  fileUrl: text("fileUrl").notNull(),          // CDN / presigned URL (refreshed on read)
+  mimeType: varchar("mimeType", { length: 128 }),
+  sizeBytes: int("sizeBytes"),
+  category: mysqlEnum("category", [
+    "identity", "financial", "medical", "legal", "insurance",
+    "tax", "investment", "other",
+  ]).default("other").notNull(),
+  description: varchar("description", { length: 500 }),
+  uploadedAt: timestamp("uploadedAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type Document = typeof documents.$inferSelect;
+export type InsertDocument = typeof documents.$inferInsert;
+
+// ─── Transactions ───────────────────────────────────────────────────────────────────────────────────────
+// Synced from Plaid (or manually entered). Scoped to 120 days.
+export const transactions = mysqlTable("transactions", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  plaidTransactionId: varchar("plaidTransactionId", { length: 128 }).unique(), // null = manual
+  accountId: varchar("accountId", { length: 128 }),
+  accountName: varchar("accountName", { length: 128 }),
+  date: varchar("date", { length: 10 }).notNull(), // YYYY-MM-DD
+  description: varchar("description", { length: 500 }).notNull(),
+  merchantName: varchar("merchantName", { length: 255 }),
+  amount: float("amount").notNull(),               // positive = debit, negative = credit
+  currency: varchar("currency", { length: 8 }).default("USD").notNull(),
+  plaidCategory: varchar("plaidCategory", { length: 128 }), // raw Plaid category
+  customCategory: mysqlEnum("customCategory", [
+    "housing", "food", "transport", "health", "entertainment",
+    "shopping", "education", "savings", "income", "utilities",
+    "insurance", "subscriptions", "travel", "personal_care", "other",
+  ]),
+  pending: boolean("pending").default(false).notNull(),
+  notes: varchar("notes", { length: 500 }),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type Transaction = typeof transactions.$inferSelect;
+export type InsertTransaction = typeof transactions.$inferInsert;
