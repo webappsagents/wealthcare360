@@ -25,10 +25,19 @@ import EditGoal from "./pages/EditGoal";
 import BankConnect from "./pages/BankConnect";
 import Settings from "./pages/Settings";
 import CoachHub from "./pages/CoachHub";
+import CoachLogin from "./pages/coach/CoachLogin";
+import CoachDashboard from "./pages/coach/CoachDashboard";
+import ClientRoster from "./pages/coach/ClientRoster";
+import ClientProfile from "./pages/coach/ClientProfile";
+import CoachSessions from "./pages/coach/CoachSessions";
+import CoachMessages from "./pages/coach/CoachMessages";
+import CoachAccess from "./pages/coach/CoachAccess";
+import CoachAccessAccept from "./pages/CoachAccessAccept";
 
 function Router() {
   return (
     <Switch>
+      {/* ── App Routes ── */}
       <Route path="/" component={Home} />
       <Route path="/onboarding" component={Onboarding} />
       <Route path="/signup" component={SignUp} />
@@ -47,6 +56,19 @@ function Router() {
       <Route path="/checkin" component={DailyCheckIn} />
       <Route path="/settings" component={Settings} />
       <Route path="/coach" component={CoachHub} />
+
+      {/* ── Coach Access Accept (client-side) ── */}
+      <Route path="/coach-access/accept" component={CoachAccessAccept} />
+
+      {/* ── Coach Portal Routes ── */}
+      <Route path="/coach-portal" component={CoachLogin} />
+      <Route path="/coach-portal/dashboard" component={CoachDashboard} />
+      <Route path="/coach-portal/clients" component={ClientRoster} />
+      <Route path="/coach-portal/clients/:id" component={ClientProfile} />
+      <Route path="/coach-portal/sessions" component={CoachSessions} />
+      <Route path="/coach-portal/messages" component={CoachMessages} />
+      <Route path="/coach-portal/access" component={CoachAccess} />
+
       <Route path="/404" component={NotFound} />
       <Route component={NotFound} />
     </Switch>
@@ -60,10 +82,10 @@ function App() {
         <TimeThemeProvider>
           <GoalsProvider>
             <NotificationsProvider>
-            <TooltipProvider>
-              <Toaster />
-              <Router />
-            </TooltipProvider>
+              <TooltipProvider>
+                <Toaster />
+                <Router />
+              </TooltipProvider>
             </NotificationsProvider>
           </GoalsProvider>
         </TimeThemeProvider>

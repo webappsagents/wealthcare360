@@ -9,6 +9,7 @@ import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
 import { X } from "lucide-react";
+import { useAuth } from "@/_core/hooks/useAuth";
 
 const LOGO_URL =
   "https://d2xsxph8kpxj0f.cloudfront.net/310519663371093544/kc2fNgVHt3C36CX4a6MXzp/WealthCare-Logoofficial_e83533c9.png";
@@ -112,6 +113,10 @@ const DIMENSIONS: Dimension[] = [
 ];
 
 export default function Home() {
+  // The userAuth hooks provides authentication state
+  // To implement login/logout functionality, simply call logout() or redirect to getLoginUrl()
+  let { user, loading, error, isAuthenticated, logout } = useAuth();
+
   const [, setLocation] = useLocation();
   const [phase, setPhase] = useState<"loading" | "logo" | "ready">("loading");
   const [activeDimension, setActiveDimension] = useState<Dimension | null>(null);
