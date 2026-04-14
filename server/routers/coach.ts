@@ -625,6 +625,71 @@ export const coachRouter = router({
       return { success: true };
     }),
 
+  // ── Client: get messages with a specific coach ─────────────────────────────
+  getMessagesWithCoach: protectedProcedure
+    .input(z.object({ coachId: z.number() }))
+    .query(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+      // Verify the user actually has an active connection with this coach
+      const access = await db
+        .select()
+        .from(coachClientAccess)
+        .where(
+          and(
+            eq(coachClientAccess.clientId, ctx.user.id),
+            eq(coachClientAccess.coachId, input.coachId),
+            eq(coachClientAccess.status, "active")
+          )
+        )
+        .limit(1);
+      if (!access[0]) throw new TRPCError({ code: "FORBIDDEN", message: "No active connection with this coach" });
+      return db
+        .select()
+        .from(messages)
+        .where(
+          or(
+            and(
+              eq(messages.senderId, ctx.user.id),
+              eq(messages.receiverId, input.coachId)
+            ),
+            and(
+              eq(messages.senderId, input.coachId),
+              eq(messages.receiverId, ctx.user.id)
+            )
+          )
+        )
+        .orderBy(asc(messages.createdAt));
+    }),
+
+  // ── Client: send message to a coach ─────────────────────────────────────────────
+  sendMessageToCoach: protectedProcedure
+    .input(z.object({ coachId: z.number(), content: z.string().min(1).max(2000) }))
+    .mutation(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+      // Verify active connection
+      const access = await db
+        .select()
+        .from(coachClientAccess)
+        .where(
+          and(
+            eq(coachClientAccess.clientId, ctx.user.id),
+            eq(coachClientAccess.coachId, input.coachId),
+            eq(coachClientAccess.status, "active")
+          )
+        )
+        .limit(1);
+      if (!access[0]) throw new TRPCError({ code: "FORBIDDEN", message: "No active connection with this coach" });
+      await db.insert(messages).values({
+        senderId: ctx.user.id,
+        receiverId: input.coachId,
+        content: input.content,
+        isRead: false,
+      });
+      return { success: true };
+    }),
+
   // ── Admin: promote user to coach ─────────────────────────────────────────
   promoteToCoach: protectedProcedure
     .input(z.object({ userId: z.number() }))

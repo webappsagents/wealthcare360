@@ -63,3 +63,11 @@
 - [x] Revoke coach access button with confirmation
 - [x] Privacy explainer card
 - [x] Empty state when no coaches connected
+
+## Direct Message to Coach from Settings
+- [x] Message button on each active coach card in Coach Access section
+- [x] Slide-up message sheet with full conversation thread
+- [x] Send message input with submit (Enter key + button)
+- [x] Load message history between user and coach
+- [x] Real-time optimistic message updates
+- [x] Unread message count badge on coach card
