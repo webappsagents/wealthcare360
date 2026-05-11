@@ -125,6 +125,21 @@ export default function Settings() {
     },
   });
 
+  // ── Mark messages as read when thread is opened ─────────────────────────────
+  const markRead = trpc.coach.markMessagesRead.useMutation({
+    onSuccess: () => {
+      // Refresh unread count badge in the nav
+      utils.coach.getUnreadMessageCount.invalidate();
+    },
+  });
+
+  useEffect(() => {
+    if (activeCoach && activeCoach.access.status === "active") {
+      markRead.mutate({ coachId: activeCoach.access.coachId });
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeCoach?.access.coachId]);
+
   // ── Auto-scroll messages to bottom ───────────────────────────────────────────
   useEffect(() => {
     if (messagesEndRef.current) {

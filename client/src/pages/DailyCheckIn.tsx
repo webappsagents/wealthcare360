@@ -9,6 +9,7 @@ import { useLocation } from "wouter";
 import { ChevronLeft, Check, Sparkles, TrendingUp, ArrowRight } from "lucide-react";
 import { useTimeTheme } from "@/contexts/TimeThemeContext";
 import { useNotifications } from "@/contexts/NotificationsContext";
+import { trpc } from "@/lib/trpc";
 
 const DIMENSIONS = [
   { id: "physical",      label: "Physical",      icon: "🏃",  color: "#3B82F6", tagline: "How's your body feeling today?" },
@@ -48,6 +49,9 @@ export default function DailyCheckIn() {
   const [hoveredRating, setHoveredRating] = useState<number | null>(null);
   const [direction, setDirection] = useState(1);
 
+  // Persist check-in to DB
+  const saveCheckIn = trpc.wellness.saveCheckIn.useMutation();
+
   const current = DIMENSIONS[currentIndex];
   const totalSteps = DIMENSIONS.length;
   const progress = ((currentIndex) / totalSteps) * 100;
@@ -63,6 +67,17 @@ export default function DailyCheckIn() {
       } else {
         // All rated — go to summary
         setStep("summary");
+        // Persist to database (scores are 1-5, server expects 1-10, multiply by 2)
+        saveCheckIn.mutate({
+          physical:      newRatings["physical"]      ? newRatings["physical"] * 2      : undefined,
+          financial:     newRatings["financial"]     ? newRatings["financial"] * 2     : undefined,
+          emotional:     newRatings["emotional"]     ? newRatings["emotional"] * 2     : undefined,
+          social:        newRatings["social"]        ? newRatings["social"] * 2        : undefined,
+          intellectual:  newRatings["intellectual"]  ? newRatings["intellectual"] * 2  : undefined,
+          occupational:  newRatings["occupational"]  ? newRatings["occupational"] * 2  : undefined,
+          environmental: newRatings["environmental"] ? newRatings["environmental"] * 2 : undefined,
+          spiritual:     newRatings["spiritual"]     ? newRatings["spiritual"] * 2     : undefined,
+        });
         // Add a completion notification
         const avg = Object.values(newRatings).reduce((a, b) => a + b, 0) / Object.values(newRatings).length;
         addNotification({

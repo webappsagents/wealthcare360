@@ -3,9 +3,12 @@
  * Design: Obsidian Premium — composite view of financial + wellness
  * Staggered card entrance, count-up numbers, bottom nav
  */
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useLocation } from "wouter";
 import { motion } from "framer-motion";
+import { trpc } from "@/lib/trpc";
+import { useAuth } from "@/_core/hooks/useAuth";
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip as RechartTooltip, Legend, ResponsiveContainer as RC } from "recharts";
 import {
   Bell, Search, TrendingUp, TrendingDown, Zap, Heart,
   Target, BarChart2, Activity, Users, BookOpen, Briefcase,
@@ -205,6 +208,9 @@ export default function Dashboard() {
               </div>
             </div>
 
+            {/* Wellness Score Over Time Chart */}
+            <WellnessTrendCard isDark={isDark} cardBg={cardBg} cardBorder={cardBorder} />
+
             {/* Daily Check-In Card */}
             <div className="px-5 mt-5">
               <motion.button
@@ -388,6 +394,156 @@ export default function Dashboard() {
             })}
           </div>
         </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── Wellness Score Over Time Chart ──────────────────────────────────────────
+const DIM_LINES = [
+  { key: "physical",      color: "#3B82F6", label: "Physical" },
+  { key: "financial",     color: "#10B981", label: "Financial" },
+  { key: "emotional",     color: "#F59E0B", label: "Emotional" },
+  { key: "social",        color: "#EC4899", label: "Social" },
+  { key: "intellectual",  color: "#8B5CF6", label: "Intellectual" },
+  { key: "occupational",  color: "#F97316", label: "Occupational" },
+  { key: "environmental", color: "#22C55E", label: "Environmental" },
+  { key: "spiritual",     color: "#A78BFA", label: "Spiritual" },
+];
+
+function WellnessTrendCard({ isDark, cardBg, cardBorder }: { isDark: boolean; cardBg: string; cardBorder: string }) {
+  const { isAuthenticated } = useAuth();
+  const [activeDims, setActiveDims] = useState<string[]>(["physical", "financial", "emotional"]);
+
+  const { data: checkInHistory, isLoading } = trpc.wellness.getMyCheckIns.useQuery(
+    { days: 30 },
+    { enabled: isAuthenticated, retry: false }
+  );
+
+  // Build chart data from check-in history (most recent last)
+  const chartData = useMemo(() => {
+    if (!checkInHistory || checkInHistory.length === 0) return [];
+    return [...checkInHistory]
+      .reverse()
+      .slice(-14) // last 14 entries
+      .map((c) => ({
+        date: new Date(c.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric" }),
+        physical:      c.physical      ? Math.round((c.physical      / 10) * 100) : null,
+        financial:     c.financial     ? Math.round((c.financial     / 10) * 100) : null,
+        emotional:     c.emotional     ? Math.round((c.emotional     / 10) * 100) : null,
+        social:        c.social        ? Math.round((c.social        / 10) * 100) : null,
+        intellectual:  c.intellectual  ? Math.round((c.intellectual  / 10) * 100) : null,
+        occupational:  c.occupational  ? Math.round((c.occupational  / 10) * 100) : null,
+        environmental: c.environmental ? Math.round((c.environmental / 10) * 100) : null,
+        spiritual:     c.spiritual     ? Math.round((c.spiritual     / 10) * 100) : null,
+      }));
+  }, [checkInHistory]);
+
+  const toggleDim = (key: string) => {
+    setActiveDims(prev =>
+      prev.includes(key) ? (prev.length > 1 ? prev.filter(d => d !== key) : prev) : [...prev, key]
+    );
+  };
+
+  const tp = isDark ? "rgba(255,255,255,0.9)" : "rgba(0,30,80,0.9)";
+  const ts = isDark ? "rgba(255,255,255,0.45)" : "rgba(0,30,80,0.45)";
+
+  return (
+    <div className="px-5 mt-5">
+      <div className="rounded-3xl p-4" style={{ background: cardBg, border: `1px solid ${cardBorder}` }}>
+        <div className="flex items-center justify-between mb-3">
+          <div>
+            <p className="font-bold text-sm" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", color: tp }}>
+              Wellness Over Time
+            </p>
+            <p className="text-xs mt-0.5" style={{ fontFamily: "'DM Sans', sans-serif", color: ts }}>
+              Last 30 days · tap to toggle
+            </p>
+          </div>
+        </div>
+
+        {/* Dimension filter pills */}
+        <div className="flex flex-wrap gap-1.5 mb-3">
+          {DIM_LINES.map(({ key, color, label }) => {
+            const active = activeDims.includes(key);
+            return (
+              <button
+                key={key}
+                onClick={() => toggleDim(key)}
+                className="px-2 py-0.5 rounded-full text-xs font-semibold transition-all"
+                style={{
+                  background: active ? `${color}22` : "transparent",
+                  border: `1px solid ${active ? color : isDark ? "rgba(255,255,255,0.12)" : "rgba(0,30,80,0.12)"}`,
+                  color: active ? color : ts,
+                  fontFamily: "'DM Sans', sans-serif",
+                  fontSize: 10,
+                }}
+              >
+                {label}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Chart */}
+        {isLoading ? (
+          <div className="flex items-center justify-center" style={{ height: 120 }}>
+            <p className="text-xs" style={{ color: ts, fontFamily: "'DM Sans', sans-serif" }}>Loading trend data…</p>
+          </div>
+        ) : chartData.length === 0 ? (
+          <div className="flex flex-col items-center justify-center gap-2 py-6">
+            <div className="text-2xl">📊</div>
+            <p className="text-xs text-center" style={{ color: ts, fontFamily: "'DM Sans', sans-serif" }}>
+              Complete your first Daily Check-In to see your wellness trend here.
+            </p>
+          </div>
+        ) : (
+          <div style={{ height: 130 }}>
+            <RC width="100%" height="100%">
+              <LineChart data={chartData} margin={{ top: 4, right: 4, bottom: 0, left: -28 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke={isDark ? "rgba(255,255,255,0.05)" : "rgba(0,30,80,0.06)"} />
+                <XAxis
+                  dataKey="date"
+                  tick={{ fontSize: 9, fill: ts, fontFamily: "'DM Sans', sans-serif" }}
+                  tickLine={false}
+                  axisLine={false}
+                  interval="preserveStartEnd"
+                />
+                <YAxis
+                  domain={[0, 100]}
+                  tick={{ fontSize: 9, fill: ts, fontFamily: "'DM Sans', sans-serif" }}
+                  tickLine={false}
+                  axisLine={false}
+                  tickCount={3}
+                />
+                <RechartTooltip
+                  contentStyle={{
+                    background: isDark ? "#1C2333" : "#fff",
+                    border: "none",
+                    borderRadius: 10,
+                    fontSize: 11,
+                    color: isDark ? "white" : "#0F1535",
+                    boxShadow: "0 4px 20px rgba(0,0,0,0.2)",
+                  }}
+                  formatter={(v: number, name: string) => [`${v}/100`, name]}
+                  labelStyle={{ fontFamily: "'DM Sans', sans-serif", fontSize: 10 }}
+                />
+                {DIM_LINES.filter(d => activeDims.includes(d.key)).map(({ key, color }) => (
+                  <Line
+                    key={key}
+                    type="monotone"
+                    dataKey={key}
+                    stroke={color}
+                    strokeWidth={2}
+                    dot={false}
+                    connectNulls
+                    activeDot={{ r: 4, strokeWidth: 0 }}
+                  />
+                ))}
+              </LineChart>
+            </RC>
+          </div>
+        )}
       </div>
     </div>
   );

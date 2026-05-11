@@ -6,6 +6,7 @@ import { coachRouter } from "./routers/coach";
 import { documentsRouter } from "./routers/documents";
 import { transactionsRouter } from "./routers/transactions";
 import { plaidRouter } from "./routers/plaid";
+import { wellnessRouter } from "./routers/wellness";
 
 export const appRouter = router({
     // if you need to use socket.io, read and register route in server/_core/index.ts, all api should start with '/api/' so that the gateway can route correctly
@@ -25,6 +26,7 @@ export const appRouter = router({
   documents: documentsRouter,
   transactions: transactionsRouter,
   plaid: plaidRouter,
+  wellness: wellnessRouter,
 });
 
 export type AppRouter = typeof appRouter;
