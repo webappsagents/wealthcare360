@@ -690,6 +690,59 @@ export const coachRouter = router({
       return { success: true };
     }),
 
+  // ── Client: get total unread message count from all coaches ────────────────
+  getUnreadMessageCount: protectedProcedure.query(async ({ ctx }) => {
+    const db = await getDb();
+    if (!db) return { count: 0 };
+    // Get all active coach connections for this user
+    const access = await db
+      .select()
+      .from(coachClientAccess)
+      .where(
+        and(
+          eq(coachClientAccess.clientId, ctx.user.id),
+          eq(coachClientAccess.status, "active")
+        )
+      );
+    if (access.length === 0) return { count: 0 };
+    const coachIds = access.map((a) => a.coachId);
+    // Count unread messages sent FROM coaches TO this user
+    let total = 0;
+    for (const coachId of coachIds) {
+      const rows = await db
+        .select()
+        .from(messages)
+        .where(
+          and(
+            eq(messages.senderId, coachId),
+            eq(messages.receiverId, ctx.user.id),
+            eq(messages.isRead, false)
+          )
+        );
+      total += rows.length;
+    }
+    return { count: total };
+  }),
+
+  // ── Client: mark all messages from a coach as read ────────────────────────
+  markMessagesRead: protectedProcedure
+    .input(z.object({ coachId: z.number() }))
+    .mutation(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) return { success: false };
+      await db
+        .update(messages)
+        .set({ isRead: true })
+        .where(
+          and(
+            eq(messages.senderId, input.coachId),
+            eq(messages.receiverId, ctx.user.id),
+            eq(messages.isRead, false)
+          )
+        );
+      return { success: true };
+    }),
+
   // ── Admin: promote user to coach ─────────────────────────────────────────
   promoteToCoach: protectedProcedure
     .input(z.object({ userId: z.number() }))

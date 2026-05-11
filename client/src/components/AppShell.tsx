@@ -3,10 +3,12 @@
  * Phone frame wrapper with real-time sky background, status bar, and bottom nav.
  * All screens are rendered inside this shell.
  */
-import { ReactNode } from "react";
+import { ReactNode, useState, useEffect } from "react";
 import { useLocation } from "wouter";
 import { useTimeTheme } from "@/contexts/TimeThemeContext";
-import { Sun, Moon, LayoutDashboard, Heart, Bell, User, TrendingUp, UserCheck, FileText, CreditCard } from "lucide-react";
+import { Sun, Moon, LayoutDashboard, Heart, Bell, User, TrendingUp, UserCheck, FileText, CreditCard, MessageCircle } from "lucide-react";
+import { trpc } from "@/lib/trpc";
+import { useAuth } from "@/_core/hooks/useAuth";
 
 interface AppShellProps {
   children: ReactNode;
@@ -27,6 +29,15 @@ const NAV_ITEMS = [
 export default function AppShell({ children, hideNav = false, gradientOverride }: AppShellProps) {
   const theme = useTimeTheme();
   const [location, setLocation] = useLocation();
+  const { isAuthenticated } = useAuth();
+
+  // Poll for unread messages from coaches every 30 seconds
+  const { data: unreadData } = trpc.coach.getUnreadMessageCount.useQuery(undefined, {
+    enabled: isAuthenticated,
+    refetchInterval: 30_000,
+    retry: false,
+  });
+  const unreadCount = unreadData?.count ?? 0;
 
   const bg = gradientOverride ?? theme.gradient;
   const isDark = gradientOverride ? true : theme.isDark;
@@ -141,26 +152,46 @@ export default function AppShell({ children, hideNav = false, gradientOverride }
               >
                 {NAV_ITEMS.map(({ path, icon: Icon, label }) => {
                   const active = location === path || (path !== "/dashboard" && location.startsWith(path));
+                  // Show unread badge on the Profile tab (which leads to Settings → Coach Access messages)
+                  const showBadge = path === "/profile" && unreadCount > 0;
                   return (
                     <button
                       key={path}
                       onClick={() => setLocation(path)}
-                      className="flex flex-col items-center gap-1 py-1.5 px-3 rounded-xl transition-all"
+                      className="flex flex-col items-center gap-1 py-1.5 px-3 rounded-xl transition-all relative"
                       style={{
                         background: active
                           ? isDark ? "rgba(129,140,248,0.18)" : "rgba(37,99,235,0.12)"
                           : "transparent",
                       }}
                     >
-                      <Icon
-                        size={20}
-                        color={
-                          active
-                            ? isDark ? "#818CF8" : "#2563EB"
-                            : isDark ? "rgba(255,255,255,0.4)" : "rgba(0,30,80,0.4)"
-                        }
-                        strokeWidth={active ? 2.2 : 1.8}
-                      />
+                      {/* Icon with optional badge */}
+                      <div className="relative">
+                        <Icon
+                          size={20}
+                          color={
+                            active
+                              ? isDark ? "#818CF8" : "#2563EB"
+                              : isDark ? "rgba(255,255,255,0.4)" : "rgba(0,30,80,0.4)"
+                          }
+                          strokeWidth={active ? 2.2 : 1.8}
+                        />
+                        {showBadge && (
+                          <span
+                            className="absolute -top-1 -right-1 flex items-center justify-center rounded-full text-white font-bold"
+                            style={{
+                              background: "#EF4444",
+                              minWidth: unreadCount > 9 ? 16 : 14,
+                              height: unreadCount > 9 ? 16 : 14,
+                              fontSize: 8,
+                              lineHeight: 1,
+                              padding: "0 2px",
+                            }}
+                          >
+                            {unreadCount > 99 ? "99+" : unreadCount}
+                          </span>
+                        )}
+                      </div>
                       <span
                         style={{
                           fontFamily: "'DM Sans', sans-serif",

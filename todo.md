@@ -116,3 +116,9 @@
 - [ ] Server: notifyOwner integration — fires notification to coach when threshold breached
 - [ ] Coach Portal: Spending Alerts tab on client profile (set category + amount + period)
 - [ ] Client: Alert badge on Transactions page when a threshold is near/exceeded
+
+## Follow-Up Features (Round 3)
+- [ ] Plaid API secrets integration (PLAID_CLIENT_ID, PLAID_SECRET, PLAID_ENV) — deferred by client
+- [x] Wellness trend chart in Coach Portal client profile (Recharts line chart per dimension)
+- [x] Unread message badge on Coach Hub bottom nav tab (red dot / count)
+- [x] Poll getMessagesWithCoach every 30s for unread count

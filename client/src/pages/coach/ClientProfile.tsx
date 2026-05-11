@@ -1,9 +1,13 @@
 import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useLocation, useParams } from "wouter";
 import CoachLayout from "./CoachLayout";
 import { toast } from "sonner";
+import {
+  LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip,
+  Legend, ResponsiveContainer
+} from "recharts";
 
 const DIMENSIONS = [
   { key: "physical", label: "Physical", color: "#3B82F6", icon: "🏃" },
@@ -334,13 +338,30 @@ export default function ClientProfile() {
         )}
 
         {activeTab === "checkins" && (
-          <div className="space-y-3">
+          <div className="space-y-4">
             <h2
               className="text-white font-semibold"
               style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}
             >
-              Check-in History
+              Wellness Trends
             </h2>
+
+            {/* ── Wellness Trend Chart ── */}
+            {checkIns.length >= 2 ? (
+              <WellnessTrendChart checkIns={checkIns} />
+            ) : checkIns.length === 1 ? (
+              <div className="rounded-2xl p-4 text-center"
+                style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.07)" }}>
+                <p className="text-white/40 text-sm">Need at least 2 check-ins to show trends.</p>
+              </div>
+            ) : null}
+
+            <h3
+              className="text-white/60 text-sm font-semibold pt-2"
+              style={{ fontFamily: "'DM Sans', sans-serif" }}
+            >
+              Check-in History
+            </h3>
             {checkIns.length === 0 ? (
               <p className="text-white/35 text-sm" style={{ fontFamily: "'DM Sans', sans-serif" }}>
                 No check-ins recorded yet.
@@ -1249,6 +1270,133 @@ function CoachTransactionsTab({ clientId, clientName }: { clientId: number; clie
           </div>
         </>
       )}
+    </div>
+  );
+}
+
+// ─── Wellness Trend Chart ─────────────────────────────────────────────────────
+const CHART_DIMENSIONS = [
+  { key: "physical",      label: "Physical",      color: "#3B82F6" },
+  { key: "financial",     label: "Financial",     color: "#10B981" },
+  { key: "emotional",     label: "Emotional",     color: "#F59E0B" },
+  { key: "social",        label: "Social",        color: "#EC4899" },
+  { key: "intellectual",  label: "Intellectual",  color: "#8B5CF6" },
+  { key: "occupational",  label: "Occupational",  color: "#F97316" },
+  { key: "environmental", label: "Environmental", color: "#22C55E" },
+  { key: "spiritual",     label: "Spiritual",     color: "#A78BFA" },
+];
+
+function WellnessTrendChart({ checkIns }: { checkIns: any[] }) {
+  const [activeDimensions, setActiveDimensions] = useState<string[]>(
+    CHART_DIMENSIONS.map(d => d.key)
+  );
+
+  // Build chart data — oldest first, max 20 points
+  const chartData = useMemo(() => {
+    return [...checkIns]
+      .reverse()
+      .slice(-20)
+      .map((ci) => ({
+        date: ci.date
+          ? new Date(ci.date).toLocaleDateString("en-US", { month: "short", day: "numeric" })
+          : new Date(ci.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric" }),
+        physical:      ci.physical      ?? null,
+        financial:     ci.financial     ?? null,
+        emotional:     ci.emotional     ?? null,
+        social:        ci.social        ?? null,
+        intellectual:  ci.intellectual  ?? null,
+        occupational:  ci.occupational  ?? null,
+        environmental: ci.environmental ?? null,
+        spiritual:     ci.spiritual     ?? null,
+      }));
+  }, [checkIns]);
+
+  const toggleDimension = (key: string) => {
+    setActiveDimensions(prev =>
+      prev.includes(key)
+        ? prev.length > 1 ? prev.filter(k => k !== key) : prev
+        : [...prev, key]
+    );
+  };
+
+  const CustomTooltip = ({ active, payload, label }: any) => {
+    if (!active || !payload?.length) return null;
+    return (
+      <div className="rounded-xl p-3 shadow-xl"
+        style={{ background: "#0D1130", border: "1px solid rgba(99,102,241,0.3)", minWidth: 140 }}>
+        <p className="text-xs font-semibold text-white mb-2">{label}</p>
+        {payload.map((entry: any) => (
+          <div key={entry.dataKey} className="flex items-center justify-between gap-4 text-xs">
+            <span style={{ color: entry.color }}>{entry.name}</span>
+            <span className="font-bold text-white">{entry.value ?? "—"}</span>
+          </div>
+        ))}
+      </div>
+    );
+  };
+
+  return (
+    <div className="rounded-2xl p-4"
+      style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.07)" }}>
+
+      {/* Dimension filter pills */}
+      <div className="flex flex-wrap gap-1.5 mb-4">
+        {CHART_DIMENSIONS.map(d => {
+          const active = activeDimensions.includes(d.key);
+          return (
+            <button
+              key={d.key}
+              onClick={() => toggleDimension(d.key)}
+              className="text-xs px-2.5 py-1 rounded-full transition-all font-medium"
+              style={{
+                background: active ? `${d.color}22` : "rgba(255,255,255,0.05)",
+                border: active ? `1px solid ${d.color}55` : "1px solid rgba(255,255,255,0.08)",
+                color: active ? d.color : "rgba(255,255,255,0.35)",
+              }}
+            >
+              {d.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Chart */}
+      <ResponsiveContainer width="100%" height={220}>
+        <LineChart data={chartData} margin={{ top: 4, right: 8, left: -20, bottom: 0 }}>
+          <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
+          <XAxis
+            dataKey="date"
+            tick={{ fill: "rgba(255,255,255,0.35)", fontSize: 10 }}
+            axisLine={{ stroke: "rgba(255,255,255,0.08)" }}
+            tickLine={false}
+          />
+          <YAxis
+            domain={[0, 10]}
+            ticks={[0, 2, 4, 6, 8, 10]}
+            tick={{ fill: "rgba(255,255,255,0.35)", fontSize: 10 }}
+            axisLine={false}
+            tickLine={false}
+          />
+          <Tooltip content={<CustomTooltip />} />
+          {CHART_DIMENSIONS.filter(d => activeDimensions.includes(d.key)).map(d => (
+            <Line
+              key={d.key}
+              type="monotone"
+              dataKey={d.key}
+              name={d.label}
+              stroke={d.color}
+              strokeWidth={2}
+              dot={{ r: 3, fill: d.color, strokeWidth: 0 }}
+              activeDot={{ r: 5, fill: d.color }}
+              connectNulls={false}
+            />
+          ))}
+        </LineChart>
+      </ResponsiveContainer>
+
+      <p className="text-xs text-center mt-2" style={{ color: "rgba(255,255,255,0.2)" }}>
+        Scores 0–10 · Last {Math.min(chartData.length, 20)} check-ins
+      </p>
     </div>
   );
 }
