@@ -10,7 +10,7 @@ import { motion, AnimatePresence } from "framer-motion";
 const SLIDES = [
   {
     id: 1,
-    image: "https://d2xsxph8kpxj0f.cloudfront.net/310519663371093544/kc2fNgVHt3C36CX4a6MXzp/onboarding-1-78cYdafAzDTrQuevsFWzMu.webp",
+    image: "https://d2xsxph8kpxj0f.cloudfront.net/310519663371093544/kc2fNgVHt3C36CX4a6MXzp/slide1_final_65fa5bc9.jpg",
     eyebrow: "Welcome to",
     title: "WealthCare 360",
     subtitle: "The only platform that manages your complete life — financial health and personal wellness, unified.",
@@ -18,7 +18,7 @@ const SLIDES = [
   },
   {
     id: 2,
-    image: "https://d2xsxph8kpxj0f.cloudfront.net/310519663371093544/kc2fNgVHt3C36CX4a6MXzp/onboarding-2-bz26hZKmrN32y7ERgzxgCg.webp",
+    image: "https://d2xsxph8kpxj0f.cloudfront.net/310519663371093544/kc2fNgVHt3C36CX4a6MXzp/slide2_finance_b12076d3.jpg",
     eyebrow: "Bank-Grade Security",
     title: "Connect Your Finances",
     subtitle: "Link your bank accounts securely via Plaid. Your data is encrypted end-to-end — we never store your credentials.",
@@ -26,7 +26,7 @@ const SLIDES = [
   },
   {
     id: 3,
-    image: "https://d2xsxph8kpxj0f.cloudfront.net/310519663371093544/kc2fNgVHt3C36CX4a6MXzp/onboarding-3-dyayBdTM8i6hfx25DpXiRh.webp",
+    image: "https://d2xsxph8kpxj0f.cloudfront.net/310519663371093544/kc2fNgVHt3C36CX4a6MXzp/slide3_wellness_4c8df46c.jpg",
     eyebrow: "8 Dimensions of Life",
     title: "Track What Matters",
     subtitle: "Physical. Financial. Emotional. Social. Intellectual. Occupational. Environmental. Spiritual. All in one place.",
@@ -34,7 +34,7 @@ const SLIDES = [
   },
   {
     id: 4,
-    image: "https://d2xsxph8kpxj0f.cloudfront.net/310519663371093544/kc2fNgVHt3C36CX4a6MXzp/onboarding-4-EgsvQsUmX9ogeKemW5rrtT.webp",
+    image: "https://d2xsxph8kpxj0f.cloudfront.net/310519663371093544/kc2fNgVHt3C36CX4a6MXzp/slide4_final_eefca083.jpg",
     eyebrow: "AI-Powered Coaching",
     title: "Your Personal Coach",
     subtitle: "Get personalized insights, goal recommendations, and daily nudges powered by AI — like having a life coach in your pocket.",
