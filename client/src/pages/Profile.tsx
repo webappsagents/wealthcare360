@@ -5,6 +5,7 @@
 import { useState } from "react";
 import AppShell from "@/components/AppShell";
 import { useTimeTheme } from "@/contexts/TimeThemeContext";
+import { useAuth } from "@/_core/hooks/useAuth";
 import {
   User, Settings, Bell, Shield, CreditCard, HelpCircle,
   ChevronRight, Sun, Moon, Star, Award, TrendingUp, Heart,
@@ -55,11 +56,22 @@ const SETTINGS_SECTIONS = [
 export default function Profile() {
   const theme = useTimeTheme();
   const [, setLocation] = useLocation();
+  const { user } = useAuth();
   const isDark = theme.isDark;
   const card = isDark ? "rgba(255,255,255,0.07)" : "rgba(255,255,255,0.7)";
   const border = isDark ? "rgba(255,255,255,0.1)" : "rgba(100,160,220,0.18)";
   const tp = theme.textPrimary;
   const ts = theme.textSecondary;
+
+  // Derive display name and initials from auth
+  const displayName = user?.name || "My Profile";
+  const initials = displayName
+    .split(" ")
+    .map((w) => w[0])
+    .join("")
+    .toUpperCase()
+    .slice(0, 2);
+  const email = user?.email || "";
 
   const overallScore = Math.round(WELLNESS_SCORES.reduce((a, b) => a + b.score, 0) / WELLNESS_SCORES.length);
 
@@ -107,7 +119,7 @@ export default function Profile() {
                 boxShadow: `0 8px 24px ${theme.accent}40`,
               }}
             >
-              JD
+              {initials}
             </div>
             <button
               className="absolute bottom-0 right-0 w-7 h-7 rounded-full flex items-center justify-center"
@@ -117,11 +129,13 @@ export default function Profile() {
             </button>
           </div>
           <h2 style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 20, fontWeight: 700, color: tp }}>
-            Jordan Davis
+            {displayName}
           </h2>
-          <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 13, color: ts }}>
-            jordan.davis@email.com
-          </p>
+          {email && (
+            <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 13, color: ts }}>
+              {email}
+            </p>
+          )}
           <div className="flex items-center gap-1.5 mt-1.5">
             <Award size={13} color="#F59E0B" />
             <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 12, color: "#F59E0B", fontWeight: 600 }}>

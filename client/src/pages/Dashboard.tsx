@@ -60,7 +60,13 @@ export default function Dashboard() {
   const [, setLocation] = useLocation();
   const [activeTab, setActiveTab] = useState("home");
   const theme = useTimeTheme();
+  const { user } = useAuth();
   const isDark = theme.isDark;
+
+  // Live user display info
+  const displayName = user?.name || "Welcome";
+  const firstName = displayName.split(" ")[0];
+  const initials = displayName.split(" ").map((w: string) => w[0]).join("").toUpperCase().slice(0, 2);
 
   const overallScore = Math.round(WELLNESS_DIMS.reduce((s, d) => s + d.score, 0) / WELLNESS_DIMS.length);
 
@@ -90,7 +96,7 @@ export default function Dashboard() {
               <div>
                 <p className="text-xs font-medium" style={{ fontFamily: "'DM Sans', sans-serif", color: textSecondary }}>{getGreeting(theme.hour)},</p>
                 <h1 className="font-extrabold" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 22, letterSpacing: "-0.02em", color: textPrimary }}>
-                  Jordan Davis 👋
+                  {firstName} 👋
                 </h1>
               </div>
               <div className="flex items-center gap-2">

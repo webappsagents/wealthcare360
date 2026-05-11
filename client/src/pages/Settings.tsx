@@ -273,12 +273,12 @@ export default function Settings() {
           style={{ background: 'linear-gradient(135deg, rgba(99,102,241,0.25), rgba(59,130,246,0.15))', border: '1px solid rgba(99,102,241,0.3)' }}>
           <div className="w-14 h-14 rounded-full flex items-center justify-center text-2xl font-bold flex-shrink-0"
             style={{ background: 'linear-gradient(135deg, #6366f1, #3b82f6)' }}>
-            JD
+            {user?.name ? user.name.split(" ").map((w: string) => w[0]).join("").toUpperCase().slice(0, 2) : "WC"}
           </div>
           <div className="flex-1">
-            <p className="font-bold text-base" style={{ color: tp }}>Jordan Davis</p>
-            <p className="text-xs" style={{ color: ts }}>jordan.davis@email.com</p>
-            <p className="text-xs mt-0.5" style={{ color: ts }}>Premium Member · Since Jan 2024</p>
+            <p className="font-bold text-base" style={{ color: tp }}>{user?.name || "WealthCare User"}</p>
+            {user?.email && <p className="text-xs" style={{ color: ts }}>{user.email}</p>}
+            <p className="text-xs mt-0.5" style={{ color: ts }}>Premium Member</p>
           </div>
           <button
             onClick={() => toast.info("Edit profile coming soon")}

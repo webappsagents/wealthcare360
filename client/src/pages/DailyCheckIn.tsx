@@ -9,6 +9,7 @@ import { useLocation } from "wouter";
 import { ChevronLeft, Check, Sparkles, TrendingUp, ArrowRight } from "lucide-react";
 import { useTimeTheme } from "@/contexts/TimeThemeContext";
 import { useNotifications } from "@/contexts/NotificationsContext";
+import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
 
 const DIMENSIONS = [
@@ -42,6 +43,8 @@ export default function DailyCheckIn() {
   const theme = useTimeTheme();
   const [, setLocation] = useLocation();
   const { addNotification } = useNotifications();
+  const { user } = useAuth();
+  const firstName = user?.name?.split(" ")[0] || "there";
 
   const [step, setStep] = useState<"intro" | "rating" | "summary">("intro");
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -189,7 +192,7 @@ export default function DailyCheckIn() {
                 </div>
 
                 <h1 style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 28, fontWeight: 800, color: "white", textAlign: "center", marginBottom: 12 }}>
-                  Good {theme.phase === "dawn" || theme.phase === "morning" ? "Morning" : theme.phase === "afternoon" ? "Afternoon" : theme.phase === "dusk" ? "Evening" : "Night"}, Jordan
+                  Good {theme.phase === "dawn" || theme.phase === "morning" ? "Morning" : theme.phase === "afternoon" ? "Afternoon" : theme.phase === "dusk" ? "Evening" : "Night"}, {firstName}
                 </h1>
                 <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 15, color: "rgba(255,255,255,0.55)", textAlign: "center", lineHeight: 1.6, marginBottom: 32 }}>
                   Take 60 seconds to check in across all 8 wellness dimensions. Your honest ratings help us personalize your journey.

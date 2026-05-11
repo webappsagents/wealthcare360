@@ -127,3 +127,13 @@
 - [x] Mark messages as read when thread is opened in Settings Coach Access
 - [x] Wellness Score Over Time chart on client Dashboard (Recharts line chart, 30-day history, dimension filter pills)
 - [ ] Plaid API secrets integration (PLAID_CLIENT_ID, PLAID_SECRET, PLAID_ENV) — deferred, client setting up account
+
+## Personalized User Profile (Live Auth Data)
+- [x] Replace hardcoded "Jordan Davis" in Dashboard with real user name from auth
+- [x] Replace hardcoded avatar initials in Dashboard header with real user initials
+- [x] Replace hardcoded name/email in Profile page with live auth data
+- [x] Replace hardcoded name/email in Settings page with live auth data
+- [x] Add user avatar initials circle wherever profile photo would appear
+- [x] Add profile completion nudge if name/email is missing
+- [x] Extend users table with avatarUrl, bio, phone fields (optional)
+- [x] Add updateProfile tRPC procedure so users can edit their name/bio

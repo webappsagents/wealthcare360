@@ -35,6 +35,7 @@ import {
   User,
 } from "lucide-react";
 import { toast } from "sonner";
+import { useAuth } from "@/_core/hooks/useAuth";
 
 type Tab = "video" | "chat" | "schedule" | "messages";
 
@@ -148,6 +149,8 @@ const SESSION_TOPICS = [
 export default function CoachHub() {
   const [, navigate] = useLocation();
   const skyTheme = useTimeTheme();
+  const { user } = useAuth();
+  const userDisplayName = user?.name || "You";
   const [activeTab, setActiveTab] = useState<Tab>("video");
 
   // Video call state
@@ -807,10 +810,10 @@ export default function CoachHub() {
                   {selectedMessage.from === "coach" ? (
                     <img src={COACH.avatar} alt="coach" className="w-9 h-9 rounded-full object-cover" />
                   ) : (
-                    <div className="w-9 h-9 rounded-full flex items-center justify-center font-bold text-sm" style={{ background: "linear-gradient(135deg, #3b82f6, #1d4ed8)" }}>J</div>
+                    <div className="w-9 h-9 rounded-full flex items-center justify-center font-bold text-sm" style={{ background: "linear-gradient(135deg, #3b82f6, #1d4ed8)" }}>{userDisplayName[0]?.toUpperCase() ?? "U"}</div>
                   )}
                   <div>
-                    <p className="text-white text-sm font-medium">{selectedMessage.from === "coach" ? COACH.name : "Jordan Davis"}</p>
+                    <p className="text-white text-sm font-medium">{selectedMessage.from === "coach" ? COACH.name : userDisplayName}</p>
                     <p className="text-white/40 text-xs">{selectedMessage.time}</p>
                   </div>
                 </div>
