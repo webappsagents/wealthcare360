@@ -137,3 +137,8 @@
 - [x] Add profile completion nudge if name/email is missing
 - [x] Extend users table with avatarUrl, bio, phone fields (optional)
 - [x] Add updateProfile tRPC procedure so users can edit their name/bio
+
+## UI Update — Circular Progress Wheels
+- [x] Replace horizontal progress bars in Wellness Dimensions with circular SVG ring wheels
+- [x] Show all 8 dimensions (not just 4)
+- [x] Each wheel shows: dimension icon, name, percentage inside the ring

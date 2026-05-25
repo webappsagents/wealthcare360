@@ -197,17 +197,41 @@ export default function Dashboard() {
               <div className="grid grid-cols-4 gap-2">
                 {WELLNESS_DIMS.map((dim) => {
                   const Icon = dim.icon;
+                  const radius = 26;
+                  const circumference = 2 * Math.PI * radius;
+                  const strokeDash = (dim.score / 100) * circumference;
                   return (
                     <motion.button
                       key={dim.id}
                       whileTap={{ scale: 0.93 }}
                       onClick={() => setLocation(`/wellness/${dim.id}`)}
-                      className="flex flex-col items-center gap-1.5 p-3 rounded-2xl"
-                      style={{ background: dim.bg, border: `1px solid ${dim.color}22` }}
+                      className="flex flex-col items-center gap-1 py-2.5 px-1 rounded-2xl"
+                      style={{ background: dim.bg, border: `1px solid ${dim.color}33` }}
                     >
-                      <Icon size={18} color={dim.color} />
-                      <span className="text-white font-bold display-number" style={{ fontFamily: "'DM Mono', monospace", fontSize: 13 }}>{dim.score}</span>
-                      <span className="text-white/50 text-center leading-tight" style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 9 }}>{dim.label}</span>
+                      {/* Circular ring wheel */}
+                      <div className="relative flex items-center justify-center" style={{ width: 60, height: 60 }}>
+                        <svg width="60" height="60" viewBox="0 0 60 60" style={{ transform: "rotate(-90deg)" }}>
+                          {/* Track */}
+                          <circle cx="30" cy="30" r={radius} fill="none" stroke={`${dim.color}20`} strokeWidth="5" />
+                          {/* Progress */}
+                          <circle
+                            cx="30" cy="30" r={radius}
+                            fill="none"
+                            stroke={dim.color}
+                            strokeWidth="5"
+                            strokeLinecap="round"
+                            strokeDasharray={`${strokeDash} ${circumference}`}
+                          />
+                        </svg>
+                        {/* Icon in center */}
+                        <div className="absolute inset-0 flex items-center justify-center">
+                          <Icon size={15} color={dim.color} />
+                        </div>
+                      </div>
+                      {/* Percentage */}
+                      <span className="font-bold" style={{ fontFamily: "'DM Mono', monospace", fontSize: 11, color: dim.color }}>{dim.score}%</span>
+                      {/* Label */}
+                      <span className="text-white/55 text-center leading-tight" style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 8 }}>{dim.label}</span>
                     </motion.button>
                   );
                 })}
