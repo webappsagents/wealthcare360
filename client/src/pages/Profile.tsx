@@ -6,10 +6,11 @@ import { useState } from "react";
 import AppShell from "@/components/AppShell";
 import { useTimeTheme } from "@/contexts/TimeThemeContext";
 import { useAuth } from "@/_core/hooks/useAuth";
+import { trpc } from "@/lib/trpc";
 import {
   User, Settings, Bell, Shield, CreditCard, HelpCircle,
   ChevronRight, Sun, Moon, Star, Award, TrendingUp, Heart,
-  LogOut, Edit3, Camera
+  LogOut, Edit3, Camera, Watch, Footprints, Activity, Zap
 } from "lucide-react";
 import { useLocation } from "wouter";
 import {
@@ -52,6 +53,106 @@ const SETTINGS_SECTIONS = [
     ],
   },
 ];
+
+// ─── Device Data Section ─────────────────────────────────────────────────────
+function DeviceDataSection() {
+  const theme = useTimeTheme();
+  const isDark = theme.isDark;
+  const [, setLocation] = useLocation();
+  const connectionsQuery = trpc.devices.getConnections.useQuery();
+  const latestDataQuery = trpc.devices.getLatestData.useQuery();
+
+  const connections = connectionsQuery.data ?? [];
+  const latestData = latestDataQuery.data ?? {};
+
+  if (connections.length === 0) {
+    return (
+      <div className="mb-5">
+        <h3 style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 11, fontWeight: 600, color: theme.textSecondary, textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 8 }}>
+          Connected Devices
+        </h3>
+        <button
+          onClick={() => setLocation("/devices")}
+          className="w-full flex items-center gap-3 px-4 py-4 rounded-2xl text-left"
+          style={{ background: isDark ? "rgba(255,255,255,0.05)" : "rgba(255,255,255,0.7)", border: `1px solid ${isDark ? "rgba(255,255,255,0.1)" : "rgba(100,160,220,0.18)"}` }}
+        >
+          <div className="w-9 h-9 rounded-xl flex items-center justify-center" style={{ background: `${theme.accent}18` }}>
+            <Watch size={16} color={theme.accent} />
+          </div>
+          <div className="flex-1">
+            <div style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 13, fontWeight: 600, color: theme.textPrimary }}>Connect Fitbit or Oura Ring</div>
+            <div style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 11, color: theme.textSecondary }}>Sync your wearable health data</div>
+          </div>
+          <ChevronRight size={15} color={theme.textSecondary} />
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="mb-5">
+      <div className="flex items-center justify-between mb-2">
+        <h3 style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 11, fontWeight: 600, color: theme.textSecondary, textTransform: "uppercase", letterSpacing: "0.08em" }}>
+          Connected Devices
+        </h3>
+        <button onClick={() => setLocation("/devices")} style={{ fontSize: 11, color: theme.accent }}>Manage</button>
+      </div>
+      <div className="space-y-3">
+        {connections.map(conn => {
+          const data = latestData[conn.provider] as Record<string, unknown> | undefined;
+          const providerLabel = conn.provider === "fitbit" ? "⌚ Fitbit" : "💍 Oura Ring";
+          const providerColor = conn.provider === "fitbit" ? "#00B0B9" : "#B8860B";
+          return (
+            <div
+              key={conn.id}
+              className="rounded-2xl p-4"
+              style={{ background: isDark ? "rgba(255,255,255,0.05)" : "rgba(255,255,255,0.7)", border: `1px solid ${isDark ? "rgba(255,255,255,0.1)" : "rgba(100,160,220,0.18)"}` }}
+            >
+              <div className="flex items-center justify-between mb-3">
+                <div className="flex items-center gap-2">
+                  <span style={{ fontSize: 18 }}>{conn.provider === "fitbit" ? "⌚" : "💍"}</span>
+                  <span style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 13, fontWeight: 700, color: theme.textPrimary }}>{providerLabel}</span>
+                </div>
+                <span style={{ fontSize: 10, color: providerColor, background: `${providerColor}22`, padding: "2px 8px", borderRadius: 99, border: `1px solid ${providerColor}44` }}>Connected</span>
+              </div>
+              {data ? (
+                <div className="grid grid-cols-3 gap-2">
+                  <div className="flex flex-col items-center p-2 rounded-xl" style={{ background: isDark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.04)" }}>
+                    <Footprints size={13} color="#00B0B9" />
+                    <span style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 14, fontWeight: 700, color: theme.textPrimary, marginTop: 2 }}>{(data.steps as number)?.toLocaleString() ?? "—"}</span>
+                    <span style={{ fontSize: 9, color: theme.textSecondary }}>Steps</span>
+                  </div>
+                  <div className="flex flex-col items-center p-2 rounded-xl" style={{ background: isDark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.04)" }}>
+                    <Heart size={13} color="#EF4444" />
+                    <span style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 14, fontWeight: 700, color: theme.textPrimary, marginTop: 2 }}>{(data.restingHeartRate as number) ?? "—"}</span>
+                    <span style={{ fontSize: 9, color: theme.textSecondary }}>HR bpm</span>
+                  </div>
+                  <div className="flex flex-col items-center p-2 rounded-xl" style={{ background: isDark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.04)" }}>
+                    <Moon size={13} color="#8B5CF6" />
+                    <span style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 12, fontWeight: 700, color: theme.textPrimary, marginTop: 2 }}>
+                      {(data.sleepDurationMin as number) ? `${Math.floor((data.sleepDurationMin as number) / 60)}h ${(data.sleepDurationMin as number) % 60}m` : "—"}
+                    </span>
+                    <span style={{ fontSize: 9, color: theme.textSecondary }}>Sleep</span>
+                  </div>
+                  {conn.provider === "oura" && (data.readinessScore as number) != null && (
+                    <div className="col-span-3 flex items-center gap-2 p-2 rounded-xl" style={{ background: isDark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.04)" }}>
+                      <Activity size={13} color="#B8860B" />
+                      <span style={{ fontSize: 11, color: theme.textSecondary }}>Readiness Score</span>
+                      <span style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 15, fontWeight: 700, color: "#B8860B", marginLeft: "auto" }}>{data.readinessScore as number}</span>
+                      <span style={{ fontSize: 10, color: theme.textSecondary }}>/100</span>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <p style={{ fontSize: 11, color: theme.textSecondary }}>No data yet — tap Sync on the Devices page.</p>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
 
 export default function Profile() {
   const theme = useTimeTheme();
@@ -248,6 +349,9 @@ export default function Profile() {
             ))}
           </div>
         </div>
+
+        {/* Connected Devices — health data summary */}
+        <DeviceDataSection />
 
         {/* Settings sections */}
         {SETTINGS_SECTIONS.map(section => (

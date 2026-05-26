@@ -236,3 +236,59 @@ export const spendingAlerts = mysqlTable("spending_alerts", {
 
 export type SpendingAlert = typeof spendingAlerts.$inferSelect;
 export type InsertSpendingAlert = typeof spendingAlerts.$inferInsert;
+
+// ─── Device Connections (Fitbit / Oura Ring) ─────────────────────────────────
+// One row per user per provider. Tokens are encrypted at rest via application logic.
+export const deviceConnections = mysqlTable("device_connections", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  provider: mysqlEnum("provider", ["fitbit", "oura"]).notNull(),
+  providerUserId: varchar("providerUserId", { length: 128 }),
+  accessToken: text("accessToken").notNull(),
+  refreshToken: text("refreshToken"),
+  tokenExpiresAt: timestamp("tokenExpiresAt"),
+  scopes: varchar("scopes", { length: 512 }),
+  displayName: varchar("displayName", { length: 128 }),  // provider profile name
+  avatarUrl: text("avatarUrl"),
+  isActive: boolean("isActive").default(true).notNull(),
+  lastSyncedAt: timestamp("lastSyncedAt"),
+  connectedAt: timestamp("connectedAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type DeviceConnection = typeof deviceConnections.$inferSelect;
+export type InsertDeviceConnection = typeof deviceConnections.$inferInsert;
+
+// ─── Device Data (daily health metrics from Fitbit / Oura) ───────────────────
+// One row per user per provider per date. Upserted on each sync.
+export const deviceData = mysqlTable("device_data", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  provider: mysqlEnum("provider", ["fitbit", "oura"]).notNull(),
+  date: varchar("date", { length: 10 }).notNull(),          // YYYY-MM-DD
+  steps: int("steps"),
+  activeMinutes: int("activeMinutes"),
+  caloriesBurned: int("caloriesBurned"),
+  distanceKm: float("distanceKm"),
+  restingHeartRate: int("restingHeartRate"),
+  heartRateAvg: int("heartRateAvg"),
+  heartRateMax: int("heartRateMax"),
+  hrv: float("hrv"),                                        // heart rate variability (ms)
+  spo2: float("spo2"),                                      // blood oxygen %
+  sleepDurationMin: int("sleepDurationMin"),                 // total sleep in minutes
+  sleepScore: int("sleepScore"),                            // 0-100 provider score
+  sleepDeepMin: int("sleepDeepMin"),
+  sleepRemMin: int("sleepRemMin"),
+  sleepLightMin: int("sleepLightMin"),
+  sleepAwakeMin: int("sleepAwakeMin"),
+  readinessScore: int("readinessScore"),                    // Oura-specific 0-100
+  stressLevel: int("stressLevel"),                          // Fitbit stress management score
+  bodyWeight: float("bodyWeight"),                          // kg
+  bodyFatPercent: float("bodyFatPercent"),
+  rawJson: json("rawJson"),                                  // full provider response for future use
+  syncedAt: timestamp("syncedAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type DeviceData = typeof deviceData.$inferSelect;
+export type InsertDeviceData = typeof deviceData.$inferInsert;

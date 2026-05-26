@@ -165,3 +165,21 @@
 - [x] Dismissed cards hidden from the list; section header shows remaining count
 - [x] Section disappears entirely when all low-scoring dims are marked done for the day
 - [x] Vitest tests remain passing (9/9)
+
+## Fitbit & Oura Ring Device Integration
+- [x] Add device_connections table (userId, provider, accessToken, refreshToken, tokenExpiry, providerUserId, connectedAt)
+- [x] Add device_data table (userId, provider, date, steps, heartRate, hrv, sleepScore, sleepDuration, readinessScore, calories, activeMinutes, spo2, rawJson)
+- [x] Push DB schema migration (pnpm db:push)
+- [x] Build devices tRPC router: getConnections, getAuthUrl, handleCallback, disconnect, syncData
+- [x] Fitbit OAuth2 PKCE flow: redirect to Fitbit auth, handle callback, store tokens
+- [x] Oura Ring OAuth2 flow: redirect to Oura auth, handle callback, store tokens
+- [x] Token refresh logic for both providers
+- [x] Data sync: fetch Fitbit activity + sleep + heart rate data and store in device_data
+- [x] Data sync: fetch Oura readiness + sleep + activity data and store in device_data
+- [x] Build /devices page: list connected devices, connect/disconnect buttons, last sync time
+- [x] Device setup cards with provider branding (Fitbit teal, Oura dark)
+- [x] User Profile page: device data section showing latest metrics per connected device
+- [x] Physical wellness dimension score updated from device data (steps, sleep, heart rate)
+- [x] Admin panel /admin/devices: table of all users + connected devices + last sync + key metrics
+- [x] Admin can view per-user device data history
+- [x] Vitest tests for device router procedures (9 tests, 18 total passing)

@@ -36,6 +36,8 @@ import SpendingAlerts from "./pages/coach/SpendingAlerts";
 import CoachAccessAccept from "./pages/CoachAccessAccept";
 import Documents from "./pages/Documents";
 import Transactions from "./pages/Transactions";
+import DevicesPage from "./pages/Devices";
+import AdminDevices from "./pages/admin/AdminDevices";
 
 function Router() {
   return (
@@ -61,6 +63,8 @@ function Router() {
       <Route path="/coach" component={CoachHub} />
       <Route path="/documents" component={Documents} />
       <Route path="/transactions" component={Transactions} />
+      <Route path="/devices" component={DevicesPage} />
+      <Route path="/admin/devices" component={AdminDevices} />
 
       {/* ── Coach Access Accept (client-side) ── */}
       <Route path="/coach-access/accept" component={CoachAccessAccept} />
