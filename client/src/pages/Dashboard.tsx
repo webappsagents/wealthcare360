@@ -3,36 +3,35 @@
  * Design: Obsidian Premium — composite view of financial + wellness
  * Staggered card entrance, count-up numbers, bottom nav
  */
-import { useState, useMemo } from "react";
+import { useState, useMemo, useCallback } from "react";
 import { useLocation } from "wouter";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip as RechartTooltip, Legend, ResponsiveContainer as RC } from "recharts";
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip as RechartTooltip, ResponsiveContainer as RC } from "recharts";
 import {
   Bell, Search, TrendingUp, TrendingDown, Zap, Heart,
-  Target, BarChart2, Activity, Users, BookOpen, Briefcase,
-  Leaf, Star, ChevronRight, Plus, Home, PieChart, User, Sparkles, DollarSign, UserCheck, Video
+  Target, Activity, Users, BookOpen, Briefcase,
+  Leaf, ChevronRight, Plus, Home, PieChart, User, Sparkles, DollarSign, UserCheck, Video, CheckCircle2
 } from "lucide-react";
 import { AreaChart, Area, ResponsiveContainer, Tooltip } from "recharts";
 import { useTimeTheme } from "@/contexts/TimeThemeContext";
-
-const LOGO_URL = "https://d2xsxph8kpxj0f.cloudfront.net/310519663371093544/kc2fNgVHt3C36CX4a6MXzp/WealthCare-Logoofficial_e83533c9.png";
 
 const spendingData = [
   { day: "Mon", value: 1200 }, { day: "Tue", value: 1800 }, { day: "Wed", value: 1400 },
   { day: "Thu", value: 2200 }, { day: "Fri", value: 1900 }, { day: "Sat", value: 2800 }, { day: "Sun", value: 2400 },
 ];
 
-const WELLNESS_DIMS = [
-  { id: "physical",      label: "Physical",      score: 78, icon: Activity,    color: "#3B82F6", bg: "rgba(59,130,246,0.15)" },
-  { id: "financial",    label: "Financial",    score: 85, icon: DollarSign,  color: "#10B981", bg: "rgba(16,185,129,0.15)" },
-  { id: "emotional",   label: "Emotional",   score: 72, icon: Heart,       color: "#F59E0B", bg: "rgba(245,158,11,0.15)" },
-  { id: "social",      label: "Social",      score: 68, icon: Users,       color: "#EC4899", bg: "rgba(236,72,153,0.15)" },
-  { id: "intellectual",label: "Intellectual",score: 90, icon: BookOpen,    color: "#8B5CF6", bg: "rgba(139,92,246,0.15)" },
-  { id: "occupational",label: "Occupational",score: 75, icon: Briefcase,   color: "#F97316", bg: "rgba(249,115,22,0.15)" },
-  { id: "environmental",label:"Environmental",score: 82, icon: Leaf,        color: "#22C55E", bg: "rgba(34,197,94,0.15)" },
-  { id: "spiritual",   label: "Spiritual",   score: 70, icon: Sparkles,    color: "#A78BFA", bg: "rgba(167,139,250,0.15)" },
+// Static dimension metadata (icons, colors) — scores are overridden by live check-in data
+const DIM_META = [
+  { id: "physical",      label: "Physical",      defaultScore: 78, icon: Activity,    color: "#3B82F6", bg: "rgba(59,130,246,0.15)" },
+  { id: "financial",     label: "Financial",     defaultScore: 85, icon: DollarSign,  color: "#10B981", bg: "rgba(16,185,129,0.15)" },
+  { id: "emotional",     label: "Emotional",     defaultScore: 72, icon: Heart,       color: "#F59E0B", bg: "rgba(245,158,11,0.15)" },
+  { id: "social",        label: "Social",        defaultScore: 68, icon: Users,       color: "#EC4899", bg: "rgba(236,72,153,0.15)" },
+  { id: "intellectual",  label: "Intellectual",  defaultScore: 90, icon: BookOpen,    color: "#8B5CF6", bg: "rgba(139,92,246,0.15)" },
+  { id: "occupational",  label: "Occupational",  defaultScore: 75, icon: Briefcase,   color: "#F97316", bg: "rgba(249,115,22,0.15)" },
+  { id: "environmental", label: "Environmental", defaultScore: 82, icon: Leaf,        color: "#22C55E", bg: "rgba(34,197,94,0.15)" },
+  { id: "spiritual",     label: "Spiritual",     defaultScore: 70, icon: Sparkles,    color: "#A78BFA", bg: "rgba(167,139,250,0.15)" },
 ];
 
 const RECENT_TRANSACTIONS = [
@@ -56,6 +55,29 @@ function getGreeting(hour: number) {
   return "Good Night";
 }
 
+// ── localStorage helpers for "Mark as Done" ───────────────────────────────────
+const todayKey = () => new Date().toISOString().split("T")[0]; // YYYY-MM-DD
+
+function getDismissedToday(): Set<string> {
+  try {
+    const raw = localStorage.getItem(`wc360_dismissed_${todayKey()}`);
+    return raw ? new Set(JSON.parse(raw) as string[]) : new Set();
+  } catch {
+    return new Set();
+  }
+}
+
+function dismissActivity(dimId: string) {
+  try {
+    const key = `wc360_dismissed_${todayKey()}`;
+    const current = getDismissedToday();
+    current.add(dimId);
+    localStorage.setItem(key, JSON.stringify(Array.from(current)));
+  } catch {
+    // ignore storage errors
+  }
+}
+
 export default function Dashboard() {
   const [, setLocation] = useLocation();
   const [activeTab, setActiveTab] = useState("home");
@@ -63,32 +85,72 @@ export default function Dashboard() {
   const { user, isAuthenticated } = useAuth();
   const isDark = theme.isDark;
 
+  // "Mark as Done" dismissed set — initialised from localStorage
+  const [dismissed, setDismissed] = useState<Set<string>>(() => getDismissedToday());
+
+  const handleDismiss = useCallback((dimId: string) => {
+    dismissActivity(dimId);
+    setDismissed(prev => new Set(Array.from(prev).concat(dimId)));
+  }, []);
+
   // Live user display info
   const displayName = user?.name || "Welcome";
   const firstName = displayName.split(" ")[0];
-  const initials = displayName.split(" ").map((w: string) => w[0]).join("").toUpperCase().slice(0, 2);
 
-  const overallScore = Math.round(WELLNESS_DIMS.reduce((s, d) => s + d.score, 0) / WELLNESS_DIMS.length);
+  // ── Fetch latest check-in to drive live dimension scores ──────────────────
+  const { data: latestCheckIn } = trpc.wellness.getLatestCheckIn.useQuery(
+    undefined,
+    { enabled: isAuthenticated, staleTime: 1000 * 60 * 5, retry: false }
+  );
 
-  // Dimensions below 70% threshold — passed to AI suggestions query
+  // Merge live check-in scores (scale 1-10 → 0-100) with static defaults
+  const WELLNESS_DIMS = useMemo(() => {
+    return DIM_META.map(dim => {
+      let score = dim.defaultScore;
+      if (latestCheckIn) {
+        const raw = latestCheckIn[dim.id as keyof typeof latestCheckIn];
+        if (typeof raw === "number" && raw > 0) {
+          score = Math.round((raw / 10) * 100);
+        }
+      }
+      return { ...dim, score };
+    });
+  }, [latestCheckIn]);
+
+  const overallScore = useMemo(
+    () => Math.round(WELLNESS_DIMS.reduce((s, d) => s + d.score, 0) / WELLNESS_DIMS.length),
+    [WELLNESS_DIMS]
+  );
+
+  // Dimensions below 70% — used for AI suggestions query
   const lowDims = useMemo(
     () => WELLNESS_DIMS.filter(d => d.score < 70).map(d => ({ id: d.id, label: d.label, score: d.score })),
-    []
+    [WELLNESS_DIMS]
   );
 
   const { data: aiSuggestions, isLoading: aiLoading } = trpc.wellness.getActivitySuggestions.useQuery(
-    { dimensions: lowDims },
-    { enabled: isAuthenticated && lowDims.length > 0, staleTime: 1000 * 60 * 60 * 24, retry: false }
+    { dimensions: lowDims.length > 0 ? lowDims : [{ id: "social", label: "Social", score: 0 }] },
+    {
+      enabled: isAuthenticated && lowDims.length > 0,
+      staleTime: 1000 * 60 * 60 * 24,
+      retry: false,
+    }
   );
 
-  const bgStyle = isDark
-    ? { background: theme.gradient, transition: "background 4s ease" }
-    : { background: theme.gradient, transition: "background 4s ease" };
+  // Filter out dismissed cards
+  const visibleSuggestions = useMemo(
+    () => (aiSuggestions ?? []).filter(s => !dismissed.has(s.id)),
+    [aiSuggestions, dismissed]
+  );
 
+  const bgStyle = { background: theme.gradient, transition: "background 4s ease" };
   const cardBg = isDark ? "rgba(255,255,255,0.06)" : "rgba(255,255,255,0.65)";
   const cardBorder = isDark ? "rgba(255,255,255,0.08)" : "rgba(100,160,220,0.18)";
   const textPrimary = theme.textPrimary;
   const textSecondary = theme.textSecondary;
+
+  const showAiSection = isAuthenticated && lowDims.length > 0 && (aiLoading || (aiSuggestions && aiSuggestions.length > 0));
+  const allDone = !aiLoading && aiSuggestions && aiSuggestions.length > 0 && visibleSuggestions.length === 0;
 
   return (
     <div className="min-h-screen flex items-center justify-center" style={{ background: isDark ? "#020818" : "#C8E8FA" }}>
@@ -138,7 +200,9 @@ export default function Dashboard() {
                     </div>
                     <div className="flex items-center gap-1 mt-1">
                       <TrendingUp size={12} color="#00C896" />
-                      <span className="text-xs font-semibold" style={{ color: "#00C896", fontFamily: "'DM Sans', sans-serif" }}>+4 pts this month</span>
+                      <span className="text-xs font-semibold" style={{ color: "#00C896", fontFamily: "'DM Sans', sans-serif" }}>
+                        {latestCheckIn ? "Based on latest check-in" : "+4 pts this month"}
+                      </span>
                     </div>
                   </div>
 
@@ -197,10 +261,17 @@ export default function Dashboard() {
               ))}
             </div>
 
-            {/* Wellness Dimensions */}
+            {/* Wellness Dimensions — scores driven by latest check-in */}
             <div className="px-5 mt-5 animate-slide-up-4">
               <div className="flex items-center justify-between mb-3">
-                <h2 className="text-white font-bold" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 16 }}>Wellness Dimensions</h2>
+                <div>
+                  <h2 className="text-white font-bold" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 16 }}>Wellness Dimensions</h2>
+                  {latestCheckIn && (
+                    <p className="text-xs mt-0.5" style={{ fontFamily: "'DM Sans', sans-serif", color: "rgba(255,255,255,0.35)" }}>
+                      From latest check-in
+                    </p>
+                  )}
+                </div>
                 <button className="text-xs font-semibold flex items-center gap-1" style={{ color: "#818CF8", fontFamily: "'DM Sans', sans-serif" }} onClick={() => setLocation("/wellness")}>
                   View All <ChevronRight size={12} />
                 </button>
@@ -211,14 +282,22 @@ export default function Dashboard() {
                   const radius = 26;
                   const circumference = 2 * Math.PI * radius;
                   const strokeDash = (dim.score / 100) * circumference;
+                  const isLow = dim.score < 70;
                   return (
                     <motion.button
                       key={dim.id}
                       whileTap={{ scale: 0.93 }}
                       onClick={() => setLocation(`/wellness/${dim.id}`)}
-                      className="flex flex-col items-center gap-1 py-2.5 px-1 rounded-2xl"
-                      style={{ background: dim.bg, border: `1px solid ${dim.color}33` }}
+                      className="flex flex-col items-center gap-1 py-2.5 px-1 rounded-2xl relative"
+                      style={{
+                        background: dim.bg,
+                        border: `1px solid ${isLow ? dim.color + "66" : dim.color + "33"}`,
+                      }}
                     >
+                      {/* Low-score alert dot */}
+                      {isLow && (
+                        <div className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full" style={{ background: "#EF4444" }} />
+                      )}
                       {/* Circular ring wheel */}
                       <div className="relative flex items-center justify-center" style={{ width: 60, height: 60 }}>
                         <svg width="60" height="60" viewBox="0 0 60 60" style={{ transform: "rotate(-90deg)" }}>
@@ -250,82 +329,125 @@ export default function Dashboard() {
             </div>
 
             {/* AI Activity Prompt Cards — dimensions below 70% */}
-            {(aiLoading || (aiSuggestions && aiSuggestions.length > 0)) && (
+            {showAiSection && (
               <div className="px-5 mt-5">
+                {/* Section header */}
                 <div className="flex items-center gap-2 mb-3">
                   <div className="w-5 h-5 rounded-full flex items-center justify-center" style={{ background: "rgba(91,95,239,0.25)" }}>
                     <Sparkles size={11} color="#818CF8" />
                   </div>
                   <h2 className="text-white font-bold" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 16 }}>AI Activity Prompts</h2>
-                  <span className="text-xs px-2 py-0.5 rounded-full font-semibold" style={{ background: "rgba(239,68,68,0.15)", color: "#F87171", fontFamily: "'DM Sans', sans-serif", border: "1px solid rgba(239,68,68,0.25)" }}>Needs Attention</span>
+                  {!aiLoading && aiSuggestions && aiSuggestions.length > 0 && (
+                    <span className="text-xs px-2 py-0.5 rounded-full font-semibold" style={{
+                      background: allDone ? "rgba(34,197,94,0.15)" : "rgba(239,68,68,0.15)",
+                      color: allDone ? "#4ADE80" : "#F87171",
+                      fontFamily: "'DM Sans', sans-serif",
+                      border: `1px solid ${allDone ? "rgba(34,197,94,0.25)" : "rgba(239,68,68,0.25)"}`,
+                    }}>
+                      {allDone ? "All done today 🎉" : `${visibleSuggestions.length} remaining`}
+                    </span>
+                  )}
                 </div>
 
+                {/* Loading skeletons */}
                 {aiLoading ? (
                   <div className="flex flex-col gap-3">
                     {lowDims.map((d) => (
                       <div key={d.id} className="rounded-2xl p-4 animate-pulse" style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.06)", height: 100 }} />
                     ))}
                   </div>
+                ) : allDone ? (
+                  /* All done state */
+                  <motion.div
+                    initial={{ opacity: 0, scale: 0.95 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    className="rounded-2xl p-5 flex flex-col items-center gap-2 text-center"
+                    style={{ background: "rgba(34,197,94,0.08)", border: "1px solid rgba(34,197,94,0.2)" }}
+                  >
+                    <div className="w-12 h-12 rounded-full flex items-center justify-center" style={{ background: "rgba(34,197,94,0.15)" }}>
+                      <CheckCircle2 size={24} color="#4ADE80" />
+                    </div>
+                    <p className="font-bold text-sm" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", color: "rgba(255,255,255,0.9)" }}>
+                      You crushed it today!
+                    </p>
+                    <p className="text-xs" style={{ fontFamily: "'DM Sans', sans-serif", color: "rgba(255,255,255,0.45)" }}>
+                      All activity prompts completed. Check back tomorrow for fresh suggestions.
+                    </p>
+                  </motion.div>
                 ) : (
+                  /* Suggestion cards */
                   <div className="flex flex-col gap-3">
-                    {aiSuggestions?.map((s, i) => (
-                      <motion.div
-                        key={s.id}
-                        initial={{ opacity: 0, y: 16 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.4, delay: i * 0.1 }}
-                        className="rounded-2xl p-4 relative overflow-hidden"
-                        style={{
-                          background: `linear-gradient(135deg, ${s.color}14 0%, ${s.color}06 100%)`,
-                          border: `1px solid ${s.color}30`,
-                        }}
-                      >
-                        {/* Subtle glow */}
-                        <div className="absolute -top-4 -right-4 w-16 h-16 rounded-full" style={{ background: `radial-gradient(circle, ${s.color}20 0%, transparent 70%)` }} />
+                    <AnimatePresence>
+                      {visibleSuggestions.map((s, i) => (
+                        <motion.div
+                          key={s.id}
+                          initial={{ opacity: 0, y: 16 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0, x: 40, scale: 0.95 }}
+                          transition={{ duration: 0.35, delay: i * 0.08 }}
+                          className="rounded-2xl p-4 relative overflow-hidden"
+                          style={{
+                            background: `linear-gradient(135deg, ${s.color}14 0%, ${s.color}06 100%)`,
+                            border: `1px solid ${s.color}30`,
+                          }}
+                        >
+                          {/* Subtle glow */}
+                          <div className="absolute -top-4 -right-4 w-16 h-16 rounded-full" style={{ background: `radial-gradient(circle, ${s.color}20 0%, transparent 70%)` }} />
 
-                        <div className="flex items-start gap-3 relative z-10">
-                          {/* Emoji icon in ring */}
-                          <div className="w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0 text-xl" style={{ background: `${s.color}18`, border: `1.5px solid ${s.color}35` }}>
-                            {s.emoji}
-                          </div>
-
-                          <div className="flex-1 min-w-0">
-                            {/* Dimension label + score badge */}
-                            <div className="flex items-center gap-2 mb-1">
-                              <span className="text-xs font-bold uppercase tracking-wider" style={{ color: s.color, fontFamily: "'DM Sans', sans-serif", fontSize: 9 }}>{s.dimension}</span>
-                              <span className="text-xs px-1.5 py-0.5 rounded-full font-semibold" style={{ background: `${s.color}20`, color: s.color, fontFamily: "'DM Mono', monospace", fontSize: 9 }}>
-                                {WELLNESS_DIMS.find(d => d.id === s.id)?.score ?? "--"}%
-                              </span>
+                          <div className="flex items-start gap-3 relative z-10">
+                            {/* Emoji icon */}
+                            <div className="w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0 text-xl" style={{ background: `${s.color}18`, border: `1.5px solid ${s.color}35` }}>
+                              {s.emoji}
                             </div>
 
-                            {/* Activity title */}
-                            <p className="font-bold mb-1" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 14, color: "rgba(255,255,255,0.92)", lineHeight: 1.3 }}>
-                              {s.activity}
-                            </p>
+                            <div className="flex-1 min-w-0">
+                              {/* Dimension label + score badge */}
+                              <div className="flex items-center gap-2 mb-1">
+                                <span className="text-xs font-bold uppercase tracking-wider" style={{ color: s.color, fontFamily: "'DM Sans', sans-serif", fontSize: 9 }}>{s.dimension}</span>
+                                <span className="text-xs px-1.5 py-0.5 rounded-full font-semibold" style={{ background: `${s.color}20`, color: s.color, fontFamily: "'DM Mono', monospace", fontSize: 9 }}>
+                                  {WELLNESS_DIMS.find(d => d.id === s.id)?.score ?? "--"}%
+                                </span>
+                              </div>
 
-                            {/* Description */}
-                            <p className="text-xs leading-relaxed mb-2" style={{ fontFamily: "'DM Sans', sans-serif", color: "rgba(255,255,255,0.55)", lineHeight: 1.5 }}>
-                              {s.description}
-                            </p>
-
-                            {/* Tip row */}
-                            <div className="flex items-start gap-1.5">
-                              <Zap size={10} color={s.color} className="mt-0.5 flex-shrink-0" />
-                              <p className="text-xs font-medium" style={{ fontFamily: "'DM Sans', sans-serif", color: s.color, lineHeight: 1.4 }}>
-                                {s.tip}
+                              {/* Activity title */}
+                              <p className="font-bold mb-1" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 14, color: "rgba(255,255,255,0.92)", lineHeight: 1.3 }}>
+                                {s.activity}
                               </p>
+
+                              {/* Description */}
+                              <p className="text-xs leading-relaxed mb-2" style={{ fontFamily: "'DM Sans', sans-serif", color: "rgba(255,255,255,0.55)", lineHeight: 1.5 }}>
+                                {s.description}
+                              </p>
+
+                              {/* Tip row */}
+                              <div className="flex items-start gap-1.5">
+                                <Zap size={10} color={s.color} className="mt-0.5 flex-shrink-0" />
+                                <p className="text-xs font-medium" style={{ fontFamily: "'DM Sans', sans-serif", color: s.color, lineHeight: 1.4 }}>
+                                  {s.tip}
+                                </p>
+                              </div>
+                            </div>
+
+                            {/* Right column: duration + mark done */}
+                            <div className="flex-shrink-0 flex flex-col items-end gap-2">
+                              <span className="text-xs px-2 py-1 rounded-xl font-semibold" style={{ background: `${s.color}15`, color: s.color, fontFamily: "'DM Mono', monospace", fontSize: 10, border: `1px solid ${s.color}25` }}>
+                                {s.duration}
+                              </span>
+                              {/* Mark as Done button */}
+                              <motion.button
+                                whileTap={{ scale: 0.85 }}
+                                onClick={() => handleDismiss(s.id)}
+                                className="w-8 h-8 rounded-full flex items-center justify-center"
+                                style={{ background: `${s.color}18`, border: `1.5px solid ${s.color}40` }}
+                                title="Mark as done"
+                              >
+                                <CheckCircle2 size={15} color={s.color} />
+                              </motion.button>
                             </div>
                           </div>
-
-                          {/* Duration badge */}
-                          <div className="flex-shrink-0 flex flex-col items-end gap-1">
-                            <span className="text-xs px-2 py-1 rounded-xl font-semibold" style={{ background: `${s.color}15`, color: s.color, fontFamily: "'DM Mono', monospace", fontSize: 10, border: `1px solid ${s.color}25` }}>
-                              {s.duration}
-                            </span>
-                          </div>
-                        </div>
-                      </motion.div>
-                    ))}
+                        </motion.div>
+                      ))}
+                    </AnimatePresence>
                   </div>
                 )}
               </div>

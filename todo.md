@@ -154,3 +154,14 @@
 - [x] Loading skeleton while AI suggestions are fetching
 - [x] Empty state when all dimensions are above 70%
 - [x] Vitest tests remain passing (9/9)
+
+## Live Check-In Scores + Mark as Done on AI Prompt Cards
+- [x] Wire WELLNESS_DIMS scores on Dashboard to live getLatestCheckIn data (scale 1-10 → 0-100)
+- [x] Fall back to static scores when no check-in exists yet
+- [x] Overall wellness score card also reflects live check-in average
+- [x] AI prompt query re-evaluates low-scoring dims from live data
+- [x] Add "Mark as Done" checkmark button to each AI prompt card
+- [x] Dismissed cards stored in localStorage keyed by dimension + today's date
+- [x] Dismissed cards hidden from the list; section header shows remaining count
+- [x] Section disappears entirely when all low-scoring dims are marked done for the day
+- [x] Vitest tests remain passing (9/9)
