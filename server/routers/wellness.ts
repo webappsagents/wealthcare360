@@ -1,13 +1,36 @@
 /**
  * WealthCare 360 — Wellness Router
- * Handles client-side check-in persistence and history retrieval.
+ * Handles client-side check-in persistence, history retrieval,
+ * and AI-powered activity suggestions for low-scoring dimensions.
  */
 import { TRPCError } from "@trpc/server";
-import { desc, eq, gte } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "../db";
 import { checkIns } from "../../drizzle/schema";
 import { protectedProcedure, router } from "../_core/trpc";
+import { invokeLLM } from "../_core/llm";
+
+// ── Types ─────────────────────────────────────────────────────────────────────
+interface ActivitySuggestion {
+  dimension: string;
+  color: string;
+  activity: string;
+  description: string;
+  tip: string;
+  duration: string;
+}
+
+const DIMENSION_META: Record<string, { color: string; emoji: string }> = {
+  physical:      { color: "#3B82F6", emoji: "🏃" },
+  financial:     { color: "#10B981", emoji: "💰" },
+  emotional:     { color: "#F59E0B", emoji: "🧠" },
+  social:        { color: "#EC4899", emoji: "👥" },
+  intellectual:  { color: "#8B5CF6", emoji: "📚" },
+  occupational:  { color: "#F97316", emoji: "💼" },
+  environmental: { color: "#22C55E", emoji: "🌿" },
+  spiritual:     { color: "#A78BFA", emoji: "✨" },
+};
 
 export const wellnessRouter = router({
   // ── Save a daily check-in ─────────────────────────────────────────────────
@@ -95,4 +118,118 @@ export const wellnessRouter = router({
 
     return rows[0] ?? null;
   }),
+
+  // ── AI Activity Suggestions for low-scoring dimensions ────────────────────
+  // Returns AI-generated, actionable activity suggestions for any dimension
+  // scoring below 70%. Suggestions are culturally relevant and wellness-focused.
+  getActivitySuggestions: protectedProcedure
+    .input(
+      z.object({
+        dimensions: z.array(
+          z.object({
+            id:    z.string(),
+            label: z.string(),
+            score: z.number().min(0).max(100),
+          })
+        ).min(1).max(8),
+      })
+    )
+    .query(async ({ input }) => {
+      // Filter to only dimensions below 70%
+      const lowDims = input.dimensions.filter(d => d.score < 70);
+      if (lowDims.length === 0) return [];
+
+      const dimList = lowDims
+        .map(d => `- ${d.label} (score: ${d.score}/100)`)
+        .join("\n");
+
+      const systemPrompt = `You are a compassionate wellness coach specializing in holistic health for Black individuals and communities. You provide warm, empowering, culturally relevant, and actionable wellness guidance. Your suggestions celebrate Black culture, community, and resilience while being practical and immediately actionable.`;
+
+      const userPrompt = `The following wellness dimensions are scoring below 70% and need improvement:
+
+${dimList}
+
+For each dimension, provide ONE specific, actionable activity suggestion that can be started today. Make suggestions culturally resonant, empowering, and community-oriented where appropriate. Keep each suggestion brief but motivating.
+
+Return a JSON array with exactly ${lowDims.length} objects, one per dimension listed above, in the same order.`;
+
+      const response = await invokeLLM({
+        messages: [
+          { role: "system", content: systemPrompt },
+          { role: "user",   content: userPrompt },
+        ],
+        response_format: {
+          type: "json_schema",
+          json_schema: {
+            name: "activity_suggestions",
+            strict: true,
+            schema: {
+              type: "object",
+              properties: {
+                suggestions: {
+                  type: "array",
+                  items: {
+                    type: "object",
+                    properties: {
+                      dimension: {
+                        type: "string",
+                        description: "The wellness dimension name (e.g. 'Social', 'Spiritual')",
+                      },
+                      activity: {
+                        type: "string",
+                        description: "Short activity title (3-6 words, action-oriented)",
+                      },
+                      description: {
+                        type: "string",
+                        description: "1-2 sentence description of the activity and its benefit (max 100 chars)",
+                      },
+                      tip: {
+                        type: "string",
+                        description: "One quick actionable tip to start right now (max 80 chars)",
+                      },
+                      duration: {
+                        type: "string",
+                        description: "Estimated time commitment (e.g. '10 min', '30 min', '1 hour')",
+                      },
+                    },
+                    required: ["dimension", "activity", "description", "tip", "duration"],
+                    additionalProperties: false,
+                  },
+                },
+              },
+              required: ["suggestions"],
+              additionalProperties: false,
+            },
+          },
+        },
+      });
+
+      const rawContent = response.choices?.[0]?.message?.content;
+      if (!rawContent) return [];
+      // content can be string or array of content parts
+      const content = typeof rawContent === "string"
+        ? rawContent
+        : rawContent.map(p => (p.type === "text" ? p.text : "")).join("");
+
+      let parsed: { suggestions: ActivitySuggestion[] };
+      try {
+        parsed = JSON.parse(content);
+      } catch {
+        return [];
+      }
+
+      // Enrich with color metadata from our dimension map
+      return parsed.suggestions.map((s) => {
+        const dimId = lowDims.find(
+          d => d.label.toLowerCase() === s.dimension.toLowerCase()
+        )?.id ?? s.dimension.toLowerCase();
+        const meta = DIMENSION_META[dimId] ?? { color: "#818CF8", emoji: "⭐" };
+        return {
+          ...s,
+          id:    dimId,
+          color: meta.color,
+          emoji: meta.emoji,
+        };
+      });
+    }),
 });

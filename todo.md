@@ -142,3 +142,15 @@
 - [x] Replace horizontal progress bars in Wellness Dimensions with circular SVG ring wheels
 - [x] Show all 8 dimensions (not just 4)
 - [x] Each wheel shows: dimension icon, name, percentage inside the ring
+
+## AI Activity Prompt Cards (Dimensions Below 70%)
+- [x] Add getActivitySuggestions tRPC procedure to server/routers/wellness.ts
+- [x] Procedure accepts array of {dimension, score} objects below 70% threshold
+- [x] Call invokeLLM server-side with JSON schema response_format for structured suggestions
+- [x] Return {dimension, icon, color, activity, description, tip} per low-scoring dimension
+- [x] Add AI activity prompt cards section to Dashboard.tsx below wellness dimension wheels
+- [x] Cards styled to match Obsidian Premium dark theme with dimension-specific accent colors
+- [x] Show dimension name, icon, AI-suggested activity title, brief description, and action tip
+- [x] Loading skeleton while AI suggestions are fetching
+- [x] Empty state when all dimensions are above 70%
+- [x] Vitest tests remain passing (9/9)
