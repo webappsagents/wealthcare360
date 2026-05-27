@@ -561,6 +561,100 @@ export const devicesRouter = router({
         .limit(input.days * 2);
     }),
 
+  /** Admin: sync all active device connections (used by heartbeat job) */
+  adminSyncAllDevices: protectedProcedure.mutation(async ({ ctx }) => {
+    if (ctx.user.role !== "admin") {
+      throw new TRPCError({ code: "FORBIDDEN", message: "Admin access required." });
+    }
+    const db = requireDb(await getDb());
+
+    const fitbitClientId = process.env.FITBIT_CLIENT_ID;
+    const fitbitClientSecret = process.env.FITBIT_CLIENT_SECRET;
+    const ouraClientId = process.env.OURA_CLIENT_ID;
+    const ouraClientSecret = process.env.OURA_CLIENT_SECRET;
+
+    // Fetch all active connections
+    const connections = await db.select().from(deviceConnections)
+      .where(eq(deviceConnections.isActive, true));
+
+    const results: { userId: number; provider: string; success: boolean; error?: string }[] = [];
+
+    for (const conn of connections) {
+      try {
+        if (conn.provider === "fitbit") {
+          if (!fitbitClientId || !fitbitClientSecret) {
+            results.push({ userId: conn.userId, provider: "fitbit", success: false, error: "Fitbit credentials not configured" });
+            continue;
+          }
+          await syncFitbitData(conn.userId, conn, fitbitClientId, fitbitClientSecret);
+        } else if (conn.provider === "oura") {
+          if (!ouraClientId || !ouraClientSecret) {
+            results.push({ userId: conn.userId, provider: "oura", success: false, error: "Oura credentials not configured" });
+            continue;
+          }
+          await syncOuraData(conn.userId, conn, ouraClientId, ouraClientSecret);
+        }
+        results.push({ userId: conn.userId, provider: conn.provider, success: true });
+      } catch (err) {
+        results.push({
+          userId: conn.userId,
+          provider: conn.provider,
+          success: false,
+          error: err instanceof Error ? err.message : String(err),
+        });
+      }
+    }
+
+    const successCount = results.filter(r => r.success).length;
+    const failCount = results.filter(r => !r.success).length;
+    return { total: connections.length, synced: successCount, failed: failCount, results };
+  }),
+
+  /** Get a computed Physical wellness score (0-100) from the user's latest device data */
+  getPhysicalScore: protectedProcedure.query(async ({ ctx }) => {
+    const db = requireDb(await getDb());
+    // Get the most recent device data row across all providers
+    const rows = await db.select().from(deviceData)
+      .where(eq(deviceData.userId, ctx.user.id))
+      .orderBy(desc(deviceData.date))
+      .limit(10);
+
+    if (rows.length === 0) return null;
+
+    // Prefer Oura readiness score if available (already 0-100)
+    const ouraRow = rows.find(r => r.provider === "oura" && r.readinessScore != null);
+    if (ouraRow?.readinessScore != null) {
+      return { score: ouraRow.readinessScore, source: "oura", date: ouraRow.date };
+    }
+
+    // Otherwise compute from Fitbit: steps (40%), sleep (35%), resting HR (25%)
+    const fitbitRow = rows.find(r => r.provider === "fitbit");
+    if (!fitbitRow) return null;
+
+    let stepsScore = 50; // default if no data
+    if (fitbitRow.steps != null) {
+      // 10,000 steps = 100%, scale linearly, cap at 100
+      stepsScore = Math.min(100, Math.round((fitbitRow.steps / 10000) * 100));
+    }
+
+    let sleepScore = 50;
+    if (fitbitRow.sleepDurationMin != null) {
+      // 480 min (8h) = 100%, 360 min (6h) = 75%, scale between 300-540 min
+      const mins = fitbitRow.sleepDurationMin;
+      sleepScore = Math.min(100, Math.max(0, Math.round(((mins - 300) / (540 - 300)) * 100)));
+    }
+
+    let hrScore = 50;
+    if (fitbitRow.restingHeartRate != null) {
+      // Lower resting HR = better fitness. 50 bpm = 100, 80 bpm = 0, linear
+      const hr = fitbitRow.restingHeartRate;
+      hrScore = Math.min(100, Math.max(0, Math.round(((80 - hr) / (80 - 50)) * 100)));
+    }
+
+    const score = Math.round(stepsScore * 0.40 + sleepScore * 0.35 + hrScore * 0.25);
+    return { score, source: "fitbit", date: fitbitRow.date, stepsScore, sleepScore, hrScore };
+  }),
+
   /** Admin: summary stats across all connected devices */
   adminGetStats: protectedProcedure.query(async ({ ctx }) => {
     if (ctx.user.role !== "admin") {

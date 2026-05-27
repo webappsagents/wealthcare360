@@ -183,3 +183,12 @@
 - [x] Admin panel /admin/devices: table of all users + connected devices + last sync + key metrics
 - [x] Admin can view per-user device data history
 - [x] Vitest tests for device router procedures (9 tests, 18 total passing)
+
+## Auto-Sync + Physical Score + Admin Nav (Round 5)
+- [x] Add adminSyncAllDevices tRPC procedure to devices router (iterates all active connections, refreshes tokens, syncs data)
+- [x] Add POST /api/heartbeat/device-sync Express route (secret-key protected) that calls adminSyncAllDevices
+- [x] Set up daily 6 AM heartbeat schedule via node-cron (in-process, 06:00 UTC)
+- [x] Wire Physical dimension score on Dashboard to live device data (steps, sleep, resting HR formula)
+- [x] Add getPhysicalScore tRPC query to devices router (returns computed 0-100 score for current user)
+- [x] Add "Device Health" nav item to CoachLayout sidebar (admin-only, links to /admin/devices)
+- [x] Vitest tests remain passing (18 total)

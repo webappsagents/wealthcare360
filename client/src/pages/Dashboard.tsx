@@ -103,7 +103,14 @@ export default function Dashboard() {
     { enabled: isAuthenticated, staleTime: 1000 * 60 * 5, retry: false }
   );
 
-  // Merge live check-in scores (scale 1-10 → 0-100) with static defaults
+  // ── Fetch device-based Physical score (Fitbit/Oura) ───────────────────────
+  const { data: devicePhysical } = trpc.devices.getPhysicalScore.useQuery(
+    undefined,
+    { enabled: isAuthenticated, staleTime: 1000 * 60 * 10, retry: false }
+  );
+
+  // Merge live check-in scores (scale 1-10 → 0-100) with static defaults.
+  // Physical dimension is overridden by device data when available.
   const WELLNESS_DIMS = useMemo(() => {
     return DIM_META.map(dim => {
       let score = dim.defaultScore;
@@ -113,9 +120,13 @@ export default function Dashboard() {
           score = Math.round((raw / 10) * 100);
         }
       }
+      // Override Physical score with device data if available (more accurate)
+      if (dim.id === "physical" && devicePhysical?.score != null) {
+        score = devicePhysical.score;
+      }
       return { ...dim, score };
     });
-  }, [latestCheckIn]);
+  }, [latestCheckIn, devicePhysical]);
 
   const overallScore = useMemo(
     () => Math.round(WELLNESS_DIMS.reduce((s, d) => s + d.score, 0) / WELLNESS_DIMS.length),

@@ -8,6 +8,8 @@ import { appRouter } from "../routers";
 import { createContext } from "./context";
 import { serveStatic, setupVite } from "./vite";
 import { registerPlaidWebhook } from "../plaid";
+import { registerHeartbeatRoutes } from "../heartbeat";
+import { startScheduler } from "../scheduler";
 
 function isPortAvailable(port: number): Promise<boolean> {
   return new Promise(resolve => {
@@ -38,6 +40,10 @@ async function startServer() {
   registerOAuthRoutes(app);
   // Plaid webhook (raw body needed before JSON parser for signature verification)
   registerPlaidWebhook(app);
+  // Heartbeat routes for scheduled jobs (device sync, etc.)
+  registerHeartbeatRoutes(app);
+  // Start in-process cron scheduler (daily device sync at 06:00 UTC)
+  startScheduler();
   // tRPC API
   app.use(
     "/api/trpc",

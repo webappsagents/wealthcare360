@@ -7,12 +7,13 @@ const LOGO_URL =
   "https://d2xsxph8kpxj0f.cloudfront.net/310519663371093544/kc2fNgVHt3C36CX4a6MXzp/WealthCare-Logoofficial_e83533c9.png";
 
 const NAV_ITEMS = [
-  { icon: "🏠", label: "Overview", path: "/coach-portal/dashboard" },
-  { icon: "👥", label: "Clients", path: "/coach-portal/clients" },
-  { icon: "📅", label: "Sessions", path: "/coach-portal/sessions" },
-  { icon: "💬", label: "Messages", path: "/coach-portal/messages" },
-  { icon: "🔗", label: "Access Links", path: "/coach-portal/access" },
-  { icon: "⚙️", label: "Settings", path: "/coach-portal/settings" },
+  { icon: "🏠", label: "Overview", path: "/coach-portal/dashboard", adminOnly: false },
+  { icon: "👥", label: "Clients", path: "/coach-portal/clients", adminOnly: false },
+  { icon: "📅", label: "Sessions", path: "/coach-portal/sessions", adminOnly: false },
+  { icon: "💬", label: "Messages", path: "/coach-portal/messages", adminOnly: false },
+  { icon: "🔗", label: "Access Links", path: "/coach-portal/access", adminOnly: false },
+  { icon: "⌚", label: "Device Health", path: "/admin/devices", adminOnly: true },
+  { icon: "⚙️", label: "Settings", path: "/coach-portal/settings", adminOnly: false },
 ];
 
 export default function CoachLayout({ children }: { children: React.ReactNode }) {
@@ -59,7 +60,7 @@ export default function CoachLayout({ children }: { children: React.ReactNode })
 
         {/* Nav */}
         <nav className="flex-1 p-4 space-y-1 overflow-y-auto">
-          {NAV_ITEMS.map((item) => {
+          {NAV_ITEMS.filter(item => !item.adminOnly || user?.role === "admin").map((item) => {
             const isActive = location === item.path || location.startsWith(item.path + "/");
             return (
               <button
@@ -79,6 +80,14 @@ export default function CoachLayout({ children }: { children: React.ReactNode })
                 >
                   {item.label}
                 </span>
+                {item.adminOnly && (
+                  <span
+                    className="ml-auto text-xs px-1.5 py-0.5 rounded-md"
+                    style={{ background: "rgba(124,58,237,0.2)", color: "#a78bfa", fontSize: 9, letterSpacing: "0.05em" }}
+                  >
+                    ADMIN
+                  </span>
+                )}
               </button>
             );
           })}
