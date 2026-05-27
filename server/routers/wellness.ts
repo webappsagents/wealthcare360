@@ -4,7 +4,7 @@
  * and AI-powered activity suggestions for low-scoring dimensions.
  */
 import { TRPCError } from "@trpc/server";
-import { desc, eq } from "drizzle-orm";
+import { desc, eq, gte, and } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "../db";
 import { checkIns } from "../../drizzle/schema";
@@ -232,4 +232,68 @@ Return a JSON array with exactly ${lowDims.length} objects, one per dimension li
         };
       });
     }),
+
+  // Get 30-day wellness trend (one row per check-in date)
+  getTrend: protectedProcedure
+    .input(z.object({ days: z.number().min(7).max(90).default(30) }).optional())
+    .query(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) return [];
+
+      const since = new Date();
+      since.setDate(since.getDate() - (input?.days ?? 30));
+
+      const rows = await db
+        .select({
+          date:          checkIns.date,
+          physical:      checkIns.physical,
+          financial:     checkIns.financial,
+          emotional:     checkIns.emotional,
+          social:        checkIns.social,
+          intellectual:  checkIns.intellectual,
+          occupational:  checkIns.occupational,
+          environmental: checkIns.environmental,
+          spiritual:     checkIns.spiritual,
+          overallScore:  checkIns.overallScore,
+        })
+        .from(checkIns)
+        .where(and(
+          eq(checkIns.clientId, ctx.user.id),
+          gte(checkIns.createdAt, since),
+        ))
+        .orderBy(checkIns.date)
+        .limit(90);
+
+      // Scale 1-10 → 0-100 for frontend display
+      return rows.map(r => ({
+        date:          r.date,
+        physical:      r.physical      != null ? Math.round(r.physical      * 10) : null,
+        financial:     r.financial     != null ? Math.round(r.financial     * 10) : null,
+        emotional:     r.emotional     != null ? Math.round(r.emotional     * 10) : null,
+        social:        r.social        != null ? Math.round(r.social        * 10) : null,
+        intellectual:  r.intellectual  != null ? Math.round(r.intellectual  * 10) : null,
+        occupational:  r.occupational  != null ? Math.round(r.occupational  * 10) : null,
+        environmental: r.environmental != null ? Math.round(r.environmental * 10) : null,
+        spiritual:     r.spiritual     != null ? Math.round(r.spiritual     * 10) : null,
+        overallScore:  r.overallScore  != null ? Math.round(r.overallScore  * 10) : null,
+      }));
+    }),
+
+  // ── Check if user has completed today’s check-in ──────────────────────────────────────────
+  getTodayStatus: protectedProcedure.query(async ({ ctx }) => {
+    const db = await getDb();
+    if (!db) return { hasCheckedIn: false };
+
+    const todayStr = new Date().toISOString().split("T")[0];
+    const rows = await db
+      .select({ id: checkIns.id })
+      .from(checkIns)
+      .where(and(
+        eq(checkIns.clientId, ctx.user.id),
+        eq(checkIns.date, todayStr),
+      ))
+      .limit(1);
+
+    return { hasCheckedIn: rows.length > 0 };
+  }),
 });

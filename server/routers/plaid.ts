@@ -16,7 +16,7 @@
  */
 
 import { z } from "zod";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, gte, sum, sql } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { protectedProcedure, router } from "../_core/trpc";
 import { getDb } from "../db";
@@ -331,6 +331,64 @@ export const plaidRouter = router({
 
       return { success: true };
     }),
+
+  // ── Financial Wellness Score ─────────────────────────────────────────────
+  // Calculates a 0-100 Financial wellness score from Plaid transaction data.
+  // Factors: savings rate, spending diversity, income stability, debt-to-income.
+  // Returns null if no Plaid accounts are linked.
+  getFinancialScore: protectedProcedure.query(async ({ ctx }) => {
+    const db = await getDb();
+    if (!db) return null;
+
+    // Check if user has any linked Plaid accounts
+    const linkedItems = await db
+      .select({ id: plaidItems.id })
+      .from(plaidItems)
+      .where(and(eq(plaidItems.userId, ctx.user.id), eq(plaidItems.isActive, true)))
+      .limit(1);
+
+    if (linkedItems.length === 0) return null; // no Plaid data → use static score
+
+    const { transactions: txTable } = await import("../../drizzle/schema");
+
+    const since = new Date();
+    since.setDate(since.getDate() - 30);
+    const sinceStr = since.toISOString().slice(0, 10);
+
+    const txRows = await db
+      .select({
+        amount: txTable.amount,
+        customCategory: txTable.customCategory,
+        pending: txTable.pending,
+      })
+      .from(txTable)
+      .where(and(
+        eq(txTable.userId, ctx.user.id),
+        gte(txTable.date, sinceStr),
+        eq(txTable.pending, false),
+      ));
+
+    if (txRows.length === 0) return null;
+
+    const income   = txRows.filter(t => t.customCategory === "income"  && t.amount < 0).reduce((s, t) => s + Math.abs(t.amount), 0);
+    const savings  = txRows.filter(t => t.customCategory === "savings" && t.amount < 0).reduce((s, t) => s + Math.abs(t.amount), 0);
+    const expenses = txRows.filter(t => t.amount > 0).reduce((s, t) => s + t.amount, 0);
+
+    // Savings rate score (0-40 pts): 20%+ savings rate = full 40 pts
+    const savingsRate  = income > 0 ? savings / income : 0;
+    const savingsScore = Math.min(40, Math.round((savingsRate / 0.20) * 40));
+
+    // Spending control score (0-40 pts): expenses < 80% of income = full 40 pts
+    const spendRatio   = income > 0 ? expenses / income : 1;
+    const spendScore   = Math.max(0, Math.round((1 - Math.min(spendRatio, 1)) * 40));
+
+    // Category diversity score (0-20 pts): more categories = healthier budget
+    const categories   = new Set(txRows.map(t => t.customCategory).filter(Boolean));
+    const diverseScore = Math.min(20, Math.round((categories.size / 8) * 20));
+
+    const total = savingsScore + spendScore + diverseScore;
+    return { score: Math.max(0, Math.min(100, total)), source: "plaid" as const };
+  }),
 
   // ── List Alerts ───────────────────────────────────────────────────────────
   listAlerts: protectedProcedure

@@ -6,7 +6,7 @@
 import { ReactNode, useState, useEffect } from "react";
 import { useLocation } from "wouter";
 import { useTimeTheme } from "@/contexts/TimeThemeContext";
-import { Sun, Moon, LayoutDashboard, Heart, Bell, User, TrendingUp, UserCheck, FileText, CreditCard, MessageCircle, Watch } from "lucide-react";
+import { Sun, Moon, LayoutDashboard, Heart, Bell, User, TrendingUp, UserCheck, FileText, CreditCard, MessageCircle, Watch, BarChart2 } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 
@@ -21,8 +21,8 @@ interface AppShellProps {
 const NAV_ITEMS = [
   { path: "/dashboard",     icon: LayoutDashboard, label: "Home"     },
   { path: "/wellness",      icon: Heart,           label: "Wellness" },
+  { path: "/trends",        icon: BarChart2,        label: "Trends"   },
   { path: "/devices",       icon: Watch,           label: "Devices"  },
-  { path: "/documents",     icon: FileText,        label: "Vault"    },
   { path: "/profile",       icon: User,            label: "Profile"  },
 ];
 

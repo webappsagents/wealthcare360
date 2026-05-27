@@ -12,8 +12,9 @@
 
 import cron from "node-cron";
 import { getDb } from "./db";
-import { deviceConnections, deviceData } from "../drizzle/schema";
-import { eq } from "drizzle-orm";
+import { deviceConnections, deviceData, checkIns, users } from "../drizzle/schema";
+import { eq, and, gte } from "drizzle-orm";
+import { notifyOwner } from "./_core/notification";
 
 // ─── Token refresh helpers ────────────────────────────────────────────────────
 
@@ -238,15 +239,73 @@ async function runDailyDeviceSync() {
   console.log(`[Scheduler] Daily device sync complete — ${synced} synced, ${failed} failed out of ${connections.length} total.`);
 }
 
+// ─── Check-in reminder job ───────────────────────────────────────────────────
+
+async function runCheckInReminder() {
+  console.log("[Scheduler] Running daily check-in reminder check…");
+  const db = await getDb();
+  if (!db) {
+    console.error("[Scheduler] Database unavailable — skipping check-in reminder.");
+    return;
+  }
+
+  const todayStr = new Date().toISOString().split("T")[0];
+  const startOfDay = new Date(todayStr + "T00:00:00.000Z");
+
+  // Fetch all users
+  const allUsers = await db.select({ id: users.id, name: users.name, email: users.email }).from(users);
+
+  // Fetch users who already checked in today
+  const checkedInToday = await db
+    .select({ clientId: checkIns.clientId })
+    .from(checkIns)
+    .where(and(
+      eq(checkIns.date, todayStr),
+      gte(checkIns.createdAt, startOfDay)
+    ));
+
+  const checkedInIds = new Set(checkedInToday.map(c => c.clientId));
+  const missingUsers = allUsers.filter(u => !checkedInIds.has(u.id));
+
+  if (missingUsers.length === 0) {
+    console.log("[Scheduler] All users have checked in today — no reminders needed.");
+    return;
+  }
+
+  console.log(`[Scheduler] ${missingUsers.length} user(s) haven't checked in today — sending reminder notification.`);
+
+  // Notify the platform owner with a summary
+  try {
+    await notifyOwner({
+      title: `⏰ Daily Check-In Reminder — ${missingUsers.length} user(s) pending`,
+      content: `The following users have not completed their wellness check-in today (${todayStr}):\n\n` +
+        missingUsers.map(u => `• ${u.name ?? "User #" + u.id}${u.email ? " (" + u.email + ")" : ""}`).join("\n") +
+        `\n\nConsider reaching out to encourage them to complete their daily check-in.`,
+    });
+  } catch (err) {
+    console.warn("[Scheduler] Could not send check-in reminder notification:", err instanceof Error ? err.message : err);
+  }
+
+  console.log(`[Scheduler] Check-in reminder complete — ${missingUsers.length} user(s) notified.`);
+}
+
 // ─── Scheduler registration ───────────────────────────────────────────────────
 
 export function startScheduler() {
-  // Run daily at 06:00 UTC (cron: second minute hour day month weekday)
+  // Daily device sync at 06:00 UTC
   cron.schedule("0 0 6 * * *", () => {
     runDailyDeviceSync().catch(err => {
       console.error("[Scheduler] Unhandled error in daily device sync:", err);
     });
   }, { timezone: "UTC" });
 
+  // Daily check-in reminder at 20:00 UTC (8 PM UTC)
+  cron.schedule("0 0 20 * * *", () => {
+    runCheckInReminder().catch(err => {
+      console.error("[Scheduler] Unhandled error in check-in reminder:", err);
+    });
+  }, { timezone: "UTC" });
+
   console.log("[Scheduler] Daily device sync scheduled at 06:00 UTC");
+  console.log("[Scheduler] Daily check-in reminder scheduled at 20:00 UTC");
 }

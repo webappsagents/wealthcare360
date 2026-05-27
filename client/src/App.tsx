@@ -38,6 +38,7 @@ import Documents from "./pages/Documents";
 import Transactions from "./pages/Transactions";
 import DevicesPage from "./pages/Devices";
 import AdminDevices from "./pages/admin/AdminDevices";
+import Trends from "./pages/Trends";
 
 function Router() {
   return (
@@ -64,6 +65,7 @@ function Router() {
       <Route path="/documents" component={Documents} />
       <Route path="/transactions" component={Transactions} />
       <Route path="/devices" component={DevicesPage} />
+      <Route path="/trends" component={Trends} />
       <Route path="/admin/devices" component={AdminDevices} />
 
       {/* ── Coach Access Accept (client-side) ── */}

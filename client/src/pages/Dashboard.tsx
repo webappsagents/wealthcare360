@@ -103,10 +103,16 @@ export default function Dashboard() {
     { enabled: isAuthenticated, staleTime: 1000 * 60 * 5, retry: false }
   );
 
-  // ── Fetch device-based Physical score (Fitbit/Oura) ───────────────────────
+  // ── Fetch device-based Physical score (Fitbit/Oura) ────────────────────────────────────
   const { data: devicePhysical } = trpc.devices.getPhysicalScore.useQuery(
     undefined,
     { enabled: isAuthenticated, staleTime: 1000 * 60 * 10, retry: false }
+  );
+
+  // ── Fetch Plaid-based Financial score ───────────────────────────────────────────────────
+  const { data: plaidFinancial } = trpc.plaid.getFinancialScore.useQuery(
+    undefined,
+    { enabled: isAuthenticated, staleTime: 1000 * 60 * 15, retry: false }
   );
 
   // Merge live check-in scores (scale 1-10 → 0-100) with static defaults.
@@ -124,9 +130,13 @@ export default function Dashboard() {
       if (dim.id === "physical" && devicePhysical?.score != null) {
         score = devicePhysical.score;
       }
+      // Override Financial score with Plaid transaction data if available
+      if (dim.id === "financial" && plaidFinancial?.score != null) {
+        score = plaidFinancial.score;
+      }
       return { ...dim, score };
     });
-  }, [latestCheckIn, devicePhysical]);
+  }, [latestCheckIn, devicePhysical, plaidFinancial]);
 
   const overallScore = useMemo(
     () => Math.round(WELLNESS_DIMS.reduce((s, d) => s + d.score, 0) / WELLNESS_DIMS.length),
@@ -333,6 +343,21 @@ export default function Dashboard() {
                       <span className="font-bold" style={{ fontFamily: "'DM Mono', monospace", fontSize: 11, color: dim.color }}>{dim.score}%</span>
                       {/* Label */}
                       <span className="text-white/55 text-center leading-tight" style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 8 }}>{dim.label}</span>
+                      {/* Financial source badge — via Plaid when bank is linked */}
+                      {dim.id === "financial" && plaidFinancial?.source === "plaid" && (
+                        <span
+                          className="text-center leading-none px-1 py-0.5 rounded-md"
+                          style={{
+                            fontFamily: "'DM Sans', sans-serif",
+                            fontSize: 7,
+                            background: "rgba(16,185,129,0.2)",
+                            color: "#34d399",
+                            letterSpacing: "0.02em",
+                          }}
+                        >
+                          via Plaid
+                        </span>
+                      )}
                       {/* Device source badge — only for Physical when device data is available */}
                       {dim.id === "physical" && devicePhysical?.source && (
                         <span

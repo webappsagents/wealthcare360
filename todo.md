@@ -206,3 +206,31 @@
 - [x] Build 7-day sparkline chart on Profile device cards (steps for Fitbit, readiness score for Oura)
 - [x] Add "Last synced X ago" timestamp to each device card on the Devices page
 - [x] Vitest tests remain passing (18 total)
+
+## Round 8: Notifications + Trends + Plaid
+
+### Daily Check-in Reminder Notifications
+- [ ] Add daily 8 PM UTC cron job in scheduler.ts to check users who haven't checked in today
+- [ ] Call notifyOwner (and per-user notification API) for each user missing today's check-in
+- [ ] Add wellness.getTodayCheckInStatus tRPC query (returns boolean hasCheckedInToday)
+- [ ] Show in-app reminder banner on Dashboard when user hasn't checked in by evening
+
+### 30-Day Wellness Trend Chart
+- [ ] Add wellness.getTrend tRPC query returning last 30 days of check-in scores per dimension
+- [ ] Build /trends page with multi-line recharts LineChart (one line per dimension)
+- [ ] Add Trends nav item to AppShell bottom navigation
+- [ ] Add dimension filter toggles to show/hide individual dimension lines
+- [ ] Add overall score trend line in accent color
+
+### Plaid Bank Account Linking
+- [ ] Add plaid_connections and plaid_accounts tables to drizzle/schema.ts
+- [ ] Push DB schema migration (pnpm db:push)
+- [ ] Build plaid tRPC router: createLinkToken, exchangePublicToken, getAccounts, syncTransactions, disconnect
+- [ ] Implement Plaid Link token creation (server-side, sandbox mode)
+- [ ] Implement public token exchange and access token storage
+- [ ] Sync accounts and recent transactions (last 30 days) into plaid_accounts table
+- [ ] Calculate Financial wellness score from account balances, spending ratio, savings rate
+- [ ] Wire Financial dimension score on Dashboard to live Plaid-derived score
+- [ ] Build Plaid connect UI on /profile or /devices page
+- [ ] Show account balances and spending summary on Profile
+- [ ] Vitest tests remain passing (18 total)
