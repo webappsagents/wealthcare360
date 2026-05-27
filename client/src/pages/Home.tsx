@@ -10,6 +10,7 @@ import { useLocation } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
 import { X } from "lucide-react";
 import { useAuth } from "@/_core/hooks/useAuth";
+import { BiometricLoginButton } from "@/components/BiometricLoginButton";
 
 const LOGO_URL =
   "https://d2xsxph8kpxj0f.cloudfront.net/310519663371093544/kc2fNgVHt3C36CX4a6MXzp/WealthCare-Logoofficial_e83533c9.png";
@@ -278,6 +279,13 @@ export default function Home() {
             >
               I already have an account
             </button>
+
+            {/* Biometric quick-access — only shows when device has enrolled biometrics and user opted in */}
+            <BiometricLoginButton
+              onSuccess={() => setLocation("/dashboard")}
+              variant="icon"
+              className="mx-auto"
+            />
           </div>
 
           {/* Dimension Modal — rendered inside the phone frame */}

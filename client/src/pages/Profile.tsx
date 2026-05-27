@@ -3,6 +3,8 @@
  * Content from Figma Group12: user profile, stats, settings, linked accounts
  */
 import { useState } from "react";
+import { useBiometric } from "@/hooks/useBiometric";
+import { Fingerprint, ScanFace } from "lucide-react";
 import AppShell from "@/components/AppShell";
 import { useTimeTheme } from "@/contexts/TimeThemeContext";
 import { useAuth } from "@/_core/hooks/useAuth";
@@ -254,6 +256,75 @@ function DeviceDataSection() {
   );
 }
 
+// ─── Biometric Settings Section ──────────────────────────────────────────────
+function BiometricSettingsSection() {
+  const theme = useTimeTheme();
+  const isDark = theme.isDark;
+  const { isAvailable, isEnabled, isChecking, biometricType, setEnabled, prompt } = useBiometric();
+  const [isVerifying, setIsVerifying] = useState(false);
+
+  const card = isDark ? "rgba(255,255,255,0.05)" : "rgba(255,255,255,0.7)";
+  const border = isDark ? "rgba(255,255,255,0.1)" : "rgba(100,160,220,0.18)";
+  const tp = theme.textPrimary;
+  const ts = theme.textSecondary;
+
+  // Don't render on web or while checking
+  if (isChecking || !isAvailable) return null;
+
+  const BiometricIcon = biometricType === "faceId" || biometricType === "face" ? ScanFace : Fingerprint;
+  const label = biometricType === "faceId" ? "Face ID" : biometricType === "touchId" ? "Touch ID" : biometricType === "face" ? "Face Unlock" : "Fingerprint";
+
+  async function handleToggle() {
+    if (isEnabled) {
+      // Disable — no re-auth needed
+      setEnabled(false);
+      return;
+    }
+    // Enable — require a successful biometric prompt first
+    setIsVerifying(true);
+    try {
+      const success = await prompt(`Verify to enable ${label} login`);
+      if (success) setEnabled(true);
+    } finally {
+      setIsVerifying(false);
+    }
+  }
+
+  return (
+    <div className="mb-5">
+      <h3 style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 11, fontWeight: 600, color: ts, textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 8 }}>
+        Quick Access
+      </h3>
+      <div className="rounded-2xl overflow-hidden" style={{ border: `1px solid ${border}` }}>
+        <div className="flex items-center gap-3 px-4 py-3.5" style={{ background: card }}>
+          <div className="w-8 h-8 rounded-xl flex items-center justify-center" style={{ background: `${theme.accent}15` }}>
+            <BiometricIcon size={15} color={theme.accent} />
+          </div>
+          <div className="flex-1">
+            <div style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 13, fontWeight: 600, color: tp }}>{label} Login</div>
+            <div style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 11, color: ts }}>
+              {isEnabled ? `${label} is enabled for quick sign-in` : `Use ${label} to sign in instantly`}
+            </div>
+          </div>
+          {/* Toggle switch */}
+          <button
+            onClick={handleToggle}
+            disabled={isVerifying}
+            aria-label={isEnabled ? `Disable ${label}` : `Enable ${label}`}
+            className="relative w-11 h-6 rounded-full transition-colors duration-200 focus:outline-none disabled:opacity-50"
+            style={{ background: isEnabled ? theme.accent : isDark ? "rgba(255,255,255,0.15)" : "rgba(0,0,0,0.15)" }}
+          >
+            <span
+              className="absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow-sm transition-transform duration-200"
+              style={{ transform: isEnabled ? "translateX(20px)" : "translateX(0)" }}
+            />
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function Profile() {
   const theme = useTimeTheme();
   const [, setLocation] = useLocation();
@@ -379,6 +450,9 @@ export default function Profile() {
 
         {/* Device data section with sparklines */}
         <DeviceDataSection />
+
+        {/* Biometric Authentication Toggle */}
+        <BiometricSettingsSection />
 
         {/* Settings sections */}
         {SETTINGS_SECTIONS.map(section => (

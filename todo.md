@@ -243,3 +243,16 @@
 - [ ] Add Trends nav item to bottom navigation
 - [ ] Vitest tests remain passing (18 total)
 
+
+## Round 11: App Links + Biometric Auth + CAPACITOR.md
+
+- [ ] Add /.well-known/assetlinks.json Express endpoint for Android App Links
+- [ ] Add assetlinks.json content with SHA-256 certificate fingerprint placeholder
+- [ ] Implement biometric authentication with @capacitor-community/biometric-auth
+- [ ] Add server-side biometric token tRPC procedure (issue short-lived token on re-auth)
+- [ ] Add useBiometric custom hook for biometric availability check and prompt
+- [ ] Add biometric login button to the app login/splash screen
+- [ ] Add biometric toggle in Profile settings (enable/disable)
+- [ ] Update CAPACITOR.md with Xcode simulator steps
+- [ ] Update CAPACITOR.md with biometric setup instructions for iOS and Android
+- [ ] Vitest tests remain passing (18 total)

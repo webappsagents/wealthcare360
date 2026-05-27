@@ -4,6 +4,53 @@ This document covers everything needed to wrap the WealthCare 360 web app into a
 
 ---
 
+## Biometric Authentication
+
+WealthCare 360 includes built-in biometric authentication using `@aparajita/capacitor-biometric-auth`. No additional setup is required — the plugin is already installed and configured.
+
+| Platform | Supported Methods | Setup Required |
+|----------|------------------|----------------|
+| iOS | Face ID, Touch ID | None — `NSFaceIDUsageDescription` already in `Info.plist` |
+| Android | Fingerprint, Face Unlock | None — uses Android BiometricPrompt API |
+| Web browser | Dev mode simulation only | N/A |
+
+**User flow:**
+1. User opens the app and navigates to **Profile → Quick Access**
+2. They toggle on "Face ID Login" / "Touch ID Login" / "Fingerprint Login"
+3. A native biometric prompt verifies their identity before enabling
+4. On subsequent app opens, the biometric icon appears on the splash screen
+5. Tapping it triggers the native prompt — success navigates directly to the Dashboard
+6. If biometric fails or is cancelled, the standard OAuth login flow is used as fallback
+
+**Xcode Simulator Testing:**
+```bash
+# Build and sync
+pnpm build && npx cap sync ios
+
+# Open in Xcode
+npx cap open ios
+
+# In Xcode:
+# 1. Select an iPhone 15 simulator (iOS 17+)
+# 2. Press ⌘R to build and run
+# 3. To simulate Face ID: Features → Face ID → Enrolled
+# 4. To trigger a successful scan: Features → Face ID → Matching Face
+# 5. To simulate Touch ID: Features → Touch ID → Enrolled
+```
+
+**Android Emulator Testing:**
+```bash
+pnpm build && npx cap sync android
+npx cap open android
+
+# In Android Studio:
+# 1. Create an AVD with API 30+ (Pixel 6 recommended)
+# 2. In AVD settings, enable fingerprint under Security
+# 3. Run the app, then use: adb -e emu finger touch 1
+```
+
+---
+
 ## Prerequisites
 
 | Tool | Version | Install |
