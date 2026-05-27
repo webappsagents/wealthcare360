@@ -234,3 +234,12 @@
 - [ ] Build Plaid connect UI on /profile or /devices page
 - [ ] Show account balances and spending summary on Profile
 - [ ] Vitest tests remain passing (18 total)
+
+## Round 9: Plaid on Devices + Trend Charts on Wellness Detail
+
+- [ ] Add Plaid bank account connect card to Devices page (createLinkToken + exchangePublicToken)
+- [ ] Show linked bank accounts on Devices page with last-synced timestamp and unlink button
+- [ ] Wire 30-day trend chart into Wellness dimension detail pages
+- [ ] Add Trends nav item to bottom navigation
+- [ ] Vitest tests remain passing (18 total)
+

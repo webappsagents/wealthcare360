@@ -279,7 +279,7 @@ Return a JSON array with exactly ${lowDims.length} objects, one per dimension li
       }));
     }),
 
-  // ── Check if user has completed today’s check-in ──────────────────────────────────────────
+  // ── Check if user has completed today's check-in ──────────────────────────────────────────
   getTodayStatus: protectedProcedure.query(async ({ ctx }) => {
     const db = await getDb();
     if (!db) return { hasCheckedIn: false };

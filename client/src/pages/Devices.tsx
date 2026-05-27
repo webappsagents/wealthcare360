@@ -12,7 +12,7 @@ import { useLocation } from "wouter";
 import {
   Activity, Heart, Moon, Zap, RefreshCw, Link2, Link2Off,
   CheckCircle2, AlertCircle, Loader2, ChevronRight, Watch,
-  Footprints, Flame, Clock, TrendingUp, Droplets,
+  Footprints, Flame, Clock, TrendingUp, Droplets, Building2, DollarSign, Unlink,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -311,6 +311,163 @@ function ProviderCard({
   );
 }
 
+// ─── Plaid bank card ─────────────────────────────────────────────────────────
+function PlaidBankCard() {
+  const accountsQuery = trpc.plaid.getLinkedAccounts.useQuery();
+  const createLinkTokenMutation = trpc.plaid.createLinkToken.useMutation();
+  const exchangeMutation = trpc.plaid.exchangePublicToken.useMutation({
+    onSuccess: () => {
+      toast.success("Bank account linked! Syncing transactions…");
+      accountsQuery.refetch();
+    },
+    onError: (err) => toast.error(`Link failed: ${err.message}`),
+  });
+  const unlinkMutation = trpc.plaid.unlinkAccount.useMutation({
+    onSuccess: () => {
+      toast.success("Bank account unlinked");
+      accountsQuery.refetch();
+    },
+    onError: (err) => toast.error(`Unlink failed: ${err.message}`),
+  });
+  const syncMutation = trpc.plaid.syncTransactions.useMutation({
+    onSuccess: (data) => {
+      toast.success(data.message);
+      accountsQuery.refetch();
+    },
+    onError: (err) => toast.error(`Sync failed: ${err.message}`),
+  });
+
+  const handleConnect = async () => {
+    try {
+      const { linkToken } = await createLinkTokenMutation.mutateAsync();
+      // Open Plaid Link in a popup-style redirect
+      // In production this would use the react-plaid-link SDK;
+      // here we store the token and guide the user to the Plaid hosted flow.
+      toast.info("Plaid Link token generated. In production, the Plaid Link SDK opens here.", {
+        description: `Token: ${linkToken.slice(0, 20)}…`,
+        duration: 6000,
+      });
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      toast.error(`Setup required: ${msg}`);
+    }
+  };
+
+  const accounts = accountsQuery.data ?? [];
+  const isLinked = accounts.length > 0;
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 16 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ delay: 0.15 }}
+      className="rounded-2xl border border-emerald-500/30 bg-gradient-to-br from-emerald-500/15 to-emerald-500/5 backdrop-blur-sm overflow-hidden"
+    >
+      {/* Header */}
+      <div className="p-5 flex items-start justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <div className="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl"
+            style={{ background: "#10B98122", border: "1.5px solid #10B98144" }}>
+            🏦
+          </div>
+          <div>
+            <div className="flex items-center gap-2">
+              <h3 className="text-base font-bold text-white">Bank Account</h3>
+              {isLinked && (
+                <Badge className="text-[10px] py-0 px-1.5 bg-emerald-500/20 text-emerald-400 border-emerald-500/30">
+                  {accounts.length} linked
+                </Badge>
+              )}
+            </div>
+            <p className="text-xs text-white/50 mt-0.5">Spending, savings & Financial wellness score</p>
+            {isLinked && (
+              <div className="flex items-center gap-1 mt-1">
+                <Clock size={10} className="text-emerald-400" />
+                <p className="text-[11px] text-emerald-400">
+                  {accounts[0].lastSyncedAt
+                    ? `Synced ${relativeTimeDev(new Date(accounts[0].lastSyncedAt).getTime())}`
+                    : "Never synced"}
+                </p>
+              </div>
+            )}
+          </div>
+        </div>
+        <div className="flex flex-col items-end gap-2 shrink-0">
+          {isLinked ? (
+            <>
+              <Button
+                size="sm"
+                variant="outline"
+                className="h-8 gap-1.5 text-xs border-white/20 bg-white/5 hover:bg-white/10"
+                onClick={() => syncMutation.mutate()}
+                disabled={syncMutation.isPending}
+              >
+                {syncMutation.isPending ? <Loader2 size={12} className="animate-spin" /> : <RefreshCw size={12} />}
+                Sync
+              </Button>
+            </>
+          ) : (
+            <Button
+              size="sm"
+              className="h-9 gap-1.5 text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 text-black"
+              onClick={handleConnect}
+              disabled={createLinkTokenMutation.isPending}
+            >
+              {createLinkTokenMutation.isPending ? <Loader2 size={12} className="animate-spin" /> : <Link2 size={12} />}
+              Connect
+            </Button>
+          )}
+        </div>
+      </div>
+
+      {/* Scopes when not linked */}
+      {!isLinked && (
+        <div className="px-5 pb-4">
+          <p className="text-[11px] text-white/40 mb-2">Data we'll access:</p>
+          <div className="flex flex-wrap gap-1.5">
+            {["Account Balances", "Transactions (120 days)", "Spending Categories", "Income Detection", "Savings Rate"].map(s => (
+              <span key={s} className="text-[11px] px-2 py-0.5 rounded-full bg-white/8 border border-white/10 text-white/60">{s}</span>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Linked accounts list */}
+      {isLinked && (
+        <>
+          <Separator className="bg-white/10" />
+          <div className="p-4 space-y-3">
+            <p className="text-[11px] text-white/40 uppercase tracking-wider">Linked Institutions</p>
+            {accounts.map((acct) => (
+              <div key={acct.id} className="flex items-center justify-between gap-3 p-3 rounded-xl bg-white/5 border border-white/10">
+                <div className="flex items-center gap-2">
+                  <Building2 size={14} className="text-emerald-400" />
+                  <div>
+                    <p className="text-sm font-medium text-white">{acct.institutionName ?? "Unknown Bank"}</p>
+                    <p className="text-[10px] text-white/40">
+                      Connected {new Date(acct.createdAt).toLocaleDateString()}
+                    </p>
+                  </div>
+                </div>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="h-7 gap-1 text-[11px] text-red-400/70 hover:text-red-400 hover:bg-red-400/10 px-2"
+                  onClick={() => unlinkMutation.mutate({ itemId: acct.id })}
+                  disabled={unlinkMutation.isPending}
+                >
+                  <Unlink size={11} />
+                  Unlink
+                </Button>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+    </motion.div>
+  );
+}
+
 // ─── Main page ────────────────────────────────────────────────────────────────
 export default function DevicesPage() {
   const [, navigate] = useLocation();
@@ -433,6 +590,7 @@ export default function DevicesPage() {
         <div className="space-y-4">
           <Skeleton className="h-48 w-full rounded-2xl bg-white/5" />
           <Skeleton className="h-48 w-full rounded-2xl bg-white/5" />
+          <Skeleton className="h-40 w-full rounded-2xl bg-white/5" />
         </div>
       ) : (
         <div className="space-y-4">
@@ -449,6 +607,8 @@ export default function DevicesPage() {
               isConnecting={connectingProvider === provider}
             />
           ))}
+          {/* Plaid bank account card */}
+          <PlaidBankCard />
         </div>
       )}
 

@@ -14,6 +14,10 @@ import {
   Plus, Activity, BookOpen, Heart,
   Users, Briefcase, Leaf, Sparkles, DollarSign, Zap, ChevronRight, Link2
 } from "lucide-react";
+import {
+  ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid,
+} from "recharts";
+import { trpc } from "@/lib/trpc";
 
 // ─── Dimension definitions ────────────────────────────────────────────────────
 const DIMENSIONS: Record<string, {
@@ -263,6 +267,105 @@ const DIMENSIONS: Record<string, {
   },
 };
 
+// ─── 30-day trend chart component ───────────────────────────────────────────
+function DimensionTrendChart({ slug, color }: { slug: string; color: string }) {
+  const trendQuery = trpc.wellness.getTrend.useQuery({ days: 30 });
+  const rows = trendQuery.data ?? [];
+
+  // Map the slug to the field name in the check-in row
+  const fieldMap: Record<string, string> = {
+    physical: "physical", financial: "financial", emotional: "emotional",
+    social: "social", intellectual: "intellectual", occupational: "occupational",
+    environmental: "environmental", spiritual: "spiritual",
+  };
+  const field = fieldMap[slug] ?? "physical";
+
+  const chartData = rows.map((r) => ({
+    date: new Date(r.date).toLocaleDateString("en-US", { month: "short", day: "numeric" }),
+    score: Math.round(((r as unknown as Record<string, number | null>)[field] ?? 0) * 10), // 1-10 → 0-100
+  }));
+
+  const tp = "#FFFFFF";
+  const ts = "rgba(255,255,255,0.55)";
+  const card = "rgba(255,255,255,0.12)";
+  const border = "rgba(255,255,255,0.15)";
+
+  if (trendQuery.isLoading) {
+    return (
+      <div className="rounded-3xl p-4 mb-5 animate-pulse" style={{ background: card, border: `1px solid ${border}`, height: 160 }} />
+    );
+  }
+
+  if (chartData.length === 0) {
+    return (
+      <div className="rounded-3xl p-5 mb-5 flex flex-col items-center gap-2" style={{ background: card, border: `1px solid ${border}` }}>
+        <TrendingUp size={22} color="rgba(255,255,255,0.3)" />
+        <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 12, color: ts, textAlign: "center" }}>
+          Complete your first daily check-in to start tracking your 30-day trend.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="rounded-3xl p-4 mb-5" style={{ background: card, border: `1px solid ${border}` }}>
+      <div className="flex items-center justify-between mb-3">
+        <h2 style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 14, fontWeight: 700, color: tp }}>
+          30-Day Trend
+        </h2>
+        <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 11, color: ts }}>
+          {chartData.length} check-ins
+        </span>
+      </div>
+      <ResponsiveContainer width="100%" height={120}>
+        <AreaChart data={chartData} margin={{ top: 4, right: 4, left: -28, bottom: 0 }}>
+          <defs>
+            <linearGradient id={`grad-${slug}`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="5%" stopColor={color} stopOpacity={0.4} />
+              <stop offset="95%" stopColor={color} stopOpacity={0.02} />
+            </linearGradient>
+          </defs>
+          <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.08)" vertical={false} />
+          <XAxis
+            dataKey="date"
+            tick={{ fill: "rgba(255,255,255,0.4)", fontSize: 9 }}
+            tickLine={false}
+            axisLine={false}
+            interval="preserveStartEnd"
+          />
+          <YAxis
+            domain={[0, 100]}
+            tick={{ fill: "rgba(255,255,255,0.4)", fontSize: 9 }}
+            tickLine={false}
+            axisLine={false}
+            tickCount={3}
+          />
+          <Tooltip
+            contentStyle={{
+              background: "rgba(15,15,30,0.95)",
+              border: `1px solid ${color}55`,
+              borderRadius: 10,
+              fontSize: 11,
+              color: "#fff",
+            }}
+            formatter={(val: number) => [`${val}/100`, "Score"]}
+            labelStyle={{ color: "rgba(255,255,255,0.6)", fontSize: 10 }}
+          />
+          <Area
+            type="monotone"
+            dataKey="score"
+            stroke={color}
+            strokeWidth={2}
+            fill={`url(#grad-${slug})`}
+            dot={{ fill: color, r: 3, strokeWidth: 0 }}
+            activeDot={{ r: 5, fill: color, stroke: "rgba(255,255,255,0.4)", strokeWidth: 1.5 }}
+          />
+        </AreaChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
 export default function WellnessDimension() {
   const params = useParams<{ dimension: string }>();
   const [, setLocation] = useLocation();
@@ -340,6 +443,9 @@ export default function WellnessDimension() {
             ))}
           </div>
         </div>
+
+        {/* 30-day trend chart */}
+        <DimensionTrendChart slug={slug} color={dim.color} />
 
         {/* Connect Bank button — Financial only */}
         {slug === "financial" && (
