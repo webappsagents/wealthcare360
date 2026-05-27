@@ -15,7 +15,8 @@ import {
 import { useLocation } from "wouter";
 import {
   RadarChart, Radar, PolarGrid, PolarAngleAxis,
-  ResponsiveContainer, Tooltip
+  ResponsiveContainer, Tooltip,
+  AreaChart, Area,
 } from "recharts";
 
 const WELLNESS_SCORES = [
@@ -54,16 +55,31 @@ const SETTINGS_SECTIONS = [
   },
 ];
 
-// ─── Device Data Section ─────────────────────────────────────────────────────
+// ─── Relative time helper ─────────────────────────────────────────────────────
+function relativeTime(ts: number | null | undefined): string {
+  if (!ts) return "Never synced";
+  const diffMs = Date.now() - ts;
+  const diffMin = Math.floor(diffMs / 60000);
+  if (diffMin < 1) return "Just now";
+  if (diffMin < 60) return `${diffMin}m ago`;
+  const diffHr = Math.floor(diffMin / 60);
+  if (diffHr < 24) return `${diffHr}h ago`;
+  const diffDay = Math.floor(diffHr / 24);
+  return `${diffDay}d ago`;
+}
+
+// ─── Device Data Section ──────────────────────────────────────────────────────
 function DeviceDataSection() {
   const theme = useTimeTheme();
   const isDark = theme.isDark;
   const [, setLocation] = useLocation();
   const connectionsQuery = trpc.devices.getConnections.useQuery();
   const latestDataQuery = trpc.devices.getLatestData.useQuery();
+  const historyQuery = trpc.devices.getDeviceHistory.useQuery({ days: 7 });
 
   const connections = connectionsQuery.data ?? [];
   const latestData = latestDataQuery.data ?? {};
+  const history = historyQuery.data ?? [];
 
   if (connections.length === 0) {
     return (
@@ -102,21 +118,47 @@ function DeviceDataSection() {
           const data = latestData[conn.provider] as Record<string, unknown> | undefined;
           const providerLabel = conn.provider === "fitbit" ? "⌚ Fitbit" : "💍 Oura Ring";
           const providerColor = conn.provider === "fitbit" ? "#00B0B9" : "#B8860B";
+
+          // Build sparkline data for this provider
+          const providerHistory = history.filter(h => h.provider === conn.provider);
+          const fitbitSparkData = providerHistory.map(h => ({
+            date: h.date,
+            value: h.steps ?? 0,
+          }));
+          const ouraSparkData = providerHistory.map(h => ({
+            date: h.date,
+            value: h.readinessScore ?? 0,
+          }));
+          const sparkData = conn.provider === "fitbit" ? fitbitSparkData : ouraSparkData;
+          const sparkLabel = conn.provider === "fitbit" ? "Steps (7d)" : "Readiness (7d)";
+          const sparkMax = conn.provider === "fitbit" ? Math.max(...sparkData.map(d => d.value), 1) : 100;
+
+          // Last synced from connection
+          const lastSynced = (conn as Record<string, unknown>).lastSyncedAt as number | null | undefined;
+
           return (
             <div
               key={conn.id}
               className="rounded-2xl p-4"
               style={{ background: isDark ? "rgba(255,255,255,0.05)" : "rgba(255,255,255,0.7)", border: `1px solid ${isDark ? "rgba(255,255,255,0.1)" : "rgba(100,160,220,0.18)"}` }}
             >
+              {/* Header row */}
               <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center gap-2">
                   <span style={{ fontSize: 18 }}>{conn.provider === "fitbit" ? "⌚" : "💍"}</span>
-                  <span style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 13, fontWeight: 700, color: theme.textPrimary }}>{providerLabel}</span>
+                  <div>
+                    <span style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 13, fontWeight: 700, color: theme.textPrimary }}>{providerLabel}</span>
+                    <div style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 10, color: theme.textSecondary, marginTop: 1 }}>
+                      Synced {relativeTime(lastSynced)}
+                    </div>
+                  </div>
                 </div>
                 <span style={{ fontSize: 10, color: providerColor, background: `${providerColor}22`, padding: "2px 8px", borderRadius: 99, border: `1px solid ${providerColor}44` }}>Connected</span>
               </div>
+
+              {/* Metrics grid */}
               {data ? (
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-3 gap-2 mb-3">
                   <div className="flex flex-col items-center p-2 rounded-xl" style={{ background: isDark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.04)" }}>
                     <Footprints size={13} color="#00B0B9" />
                     <span style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 14, fontWeight: 700, color: theme.textPrimary, marginTop: 2 }}>{(data.steps as number)?.toLocaleString() ?? "—"}</span>
@@ -144,7 +186,65 @@ function DeviceDataSection() {
                   )}
                 </div>
               ) : (
-                <p style={{ fontSize: 11, color: theme.textSecondary }}>No data yet — tap Sync on the Devices page.</p>
+                <p style={{ fontSize: 11, color: theme.textSecondary, marginBottom: 12 }}>No data yet — tap Sync on the Devices page.</p>
+              )}
+
+              {/* 7-day sparkline chart */}
+              {sparkData.length > 1 && (
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 10, color: theme.textSecondary }}>{sparkLabel}</span>
+                    <span style={{ fontFamily: "'DM Mono', monospace", fontSize: 10, color: providerColor }}>
+                      {sparkData.length}d trend
+                    </span>
+                  </div>
+                  <div style={{ height: 52 }}>
+                    <ResponsiveContainer width="100%" height="100%">
+                      <AreaChart data={sparkData} margin={{ top: 2, right: 0, bottom: 0, left: 0 }}>
+                        <defs>
+                          <linearGradient id={`sparkGrad-${conn.provider}`} x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stopColor={providerColor} stopOpacity={0.35} />
+                            <stop offset="100%" stopColor={providerColor} stopOpacity={0} />
+                          </linearGradient>
+                        </defs>
+                        <Area
+                          type="monotone"
+                          dataKey="value"
+                          stroke={providerColor}
+                          strokeWidth={2}
+                          fill={`url(#sparkGrad-${conn.provider})`}
+                          dot={false}
+                          isAnimationActive={true}
+                        />
+                        <Tooltip
+                          contentStyle={{
+                            background: isDark ? "#1C2333" : "#fff",
+                            border: "none",
+                            borderRadius: 8,
+                            fontSize: 11,
+                            color: theme.textPrimary,
+                            boxShadow: "0 4px 12px rgba(0,0,0,0.2)",
+                          }}
+                          formatter={(v: number) => [
+                            conn.provider === "fitbit" ? v.toLocaleString() : `${v}/100`,
+                            conn.provider === "fitbit" ? "Steps" : "Readiness",
+                          ]}
+                          labelFormatter={(label: string) => label}
+                          labelStyle={{ color: theme.textSecondary, fontSize: 10 }}
+                        />
+                      </AreaChart>
+                    </ResponsiveContainer>
+                  </div>
+                  {/* Min / Max labels */}
+                  <div className="flex justify-between mt-0.5">
+                    <span style={{ fontFamily: "'DM Mono', monospace", fontSize: 9, color: theme.textSecondary }}>
+                      {sparkData[0]?.date?.slice(5)}
+                    </span>
+                    <span style={{ fontFamily: "'DM Mono', monospace", fontSize: 9, color: theme.textSecondary }}>
+                      {sparkData[sparkData.length - 1]?.date?.slice(5)}
+                    </span>
+                  </div>
+                </div>
               )}
             </div>
           );
@@ -168,13 +268,15 @@ export default function Profile() {
   const displayName = user?.name || "My Profile";
   const initials = displayName
     .split(" ")
-    .map((w) => w[0])
+    .map((w: string) => w[0])
     .join("")
     .toUpperCase()
     .slice(0, 2);
   const email = user?.email || "";
 
   const overallScore = Math.round(WELLNESS_SCORES.reduce((a, b) => a + b.score, 0) / WELLNESS_SCORES.length);
+
+  const radarData = WELLNESS_SCORES.map(s => ({ subject: s.label.slice(0, 3), score: s.score, fullMark: 100 }));
 
   return (
     <AppShell>
@@ -202,6 +304,7 @@ export default function Profile() {
             <button
               className="w-9 h-9 rounded-xl flex items-center justify-center"
               style={{ background: card, border: `1px solid ${border}` }}
+              onClick={() => setLocation("/settings")}
             >
               <Settings size={16} color={ts} />
             </button>
@@ -211,146 +314,70 @@ export default function Profile() {
         {/* Avatar + name */}
         <div className="flex flex-col items-center mb-6">
           <div className="relative mb-3">
-            <div
-              className="w-20 h-20 rounded-full flex items-center justify-center text-3xl font-bold"
-              style={{
-                background: `linear-gradient(135deg, ${theme.accent} 0%, ${theme.accent}80 100%)`,
-                color: "#fff",
-                fontFamily: "'Plus Jakarta Sans', sans-serif",
-                boxShadow: `0 8px 24px ${theme.accent}40`,
-              }}
-            >
-              {initials}
+            <div className="w-20 h-20 rounded-full flex items-center justify-center" style={{ background: `linear-gradient(135deg, ${theme.accent} 0%, #8B5CF6 100%)` }}>
+              <span style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 28, fontWeight: 700, color: "#fff" }}>{initials}</span>
             </div>
-            <button
-              className="absolute bottom-0 right-0 w-7 h-7 rounded-full flex items-center justify-center"
-              style={{ background: theme.accent, boxShadow: `0 2px 8px ${theme.accent}50` }}
-            >
-              <Camera size={13} color="#fff" />
+            <button className="absolute bottom-0 right-0 w-7 h-7 rounded-full flex items-center justify-center" style={{ background: theme.accent }}>
+              <Camera size={12} color="#fff" />
             </button>
           </div>
-          <h2 style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 20, fontWeight: 700, color: tp }}>
-            {displayName}
-          </h2>
-          {email && (
-            <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 13, color: ts }}>
-              {email}
-            </p>
-          )}
-          <div className="flex items-center gap-1.5 mt-1.5">
-            <Award size={13} color="#F59E0B" />
-            <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 12, color: "#F59E0B", fontWeight: 600 }}>
-              Premium Member · Since Jan 2024
-            </span>
+          <h2 style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 18, fontWeight: 700, color: tp }}>{displayName}</h2>
+          {email && <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 12, color: ts, marginTop: 2 }}>{email}</p>}
+          <div className="flex gap-2 mt-3">
+            <button className="px-4 py-1.5 rounded-xl text-xs font-semibold" style={{ background: theme.accent, color: "#fff", fontFamily: "'DM Sans', sans-serif" }}>
+              <Edit3 size={11} className="inline mr-1" />Edit Profile
+            </button>
+            <button className="px-4 py-1.5 rounded-xl text-xs font-semibold" style={{ background: card, color: tp, border: `1px solid ${border}`, fontFamily: "'DM Sans', sans-serif" }}>
+              <Award size={11} className="inline mr-1" />View Badges
+            </button>
           </div>
         </div>
 
-        {/* Overall Wellness Score */}
-        <div
-          className="rounded-2xl p-5 mb-5 flex items-center gap-4"
-          style={{
-            background: `linear-gradient(135deg, ${theme.accent}22 0%, ${theme.accent}08 100%)`,
-            border: `1px solid ${theme.accent}30`,
-          }}
-        >
-          <div className="flex flex-col items-center">
-            <div style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 42, fontWeight: 800, color: theme.accent, lineHeight: 1 }}>
-              {overallScore}
-            </div>
-            <div style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 11, color: ts }}>/ 100</div>
-          </div>
+        {/* Overall score card */}
+        <div className="rounded-2xl p-4 mb-5 flex items-center gap-4" style={{ background: `linear-gradient(135deg, ${theme.accent}22 0%, #8B5CF622 100%)`, border: `1px solid ${theme.accent}33` }}>
           <div className="flex-1">
-            <div style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 15, fontWeight: 700, color: tp, marginBottom: 4 }}>
-              Overall Wellness Score
+            <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 11, color: ts, marginBottom: 2 }}>Overall Wellness Score</p>
+            <div className="flex items-end gap-1">
+              <span style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 36, fontWeight: 800, color: theme.accent, lineHeight: 1 }}>{overallScore}</span>
+              <span style={{ fontSize: 14, color: ts, marginBottom: 4 }}>/100</span>
             </div>
-            <div className="flex items-center gap-1.5">
-              <TrendingUp size={13} color="#10B981" />
-              <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 12, color: "#10B981", fontWeight: 600 }}>
-                +5 vs last month
-              </span>
+            <div className="flex items-center gap-1 mt-1">
+              <TrendingUp size={11} color="#00C896" />
+              <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 10, color: "#00C896", fontWeight: 600 }}>+4 pts this month</span>
             </div>
-            <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 11, color: ts, marginTop: 4 }}>
-              Excellent progress across all 8 dimensions
-            </p>
+          </div>
+          {/* Radar chart */}
+          <div style={{ width: 90, height: 90 }}>
+            <ResponsiveContainer width="100%" height="100%">
+              <RadarChart data={radarData} outerRadius={38}>
+                <PolarGrid stroke={`${theme.accent}30`} />
+                <PolarAngleAxis dataKey="subject" tick={{ fontSize: 7, fill: ts }} />
+                <Radar dataKey="score" stroke={theme.accent} fill={theme.accent} fillOpacity={0.25} />
+                <Tooltip contentStyle={{ background: isDark ? "#1C2333" : "#fff", border: "none", borderRadius: 8, fontSize: 10 }} />
+              </RadarChart>
+            </ResponsiveContainer>
           </div>
         </div>
 
-        {/* Radar Chart */}
-        <h2 style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 16, fontWeight: 700, color: tp, marginBottom: 12 }}>
-          Shape of Wellness
-        </h2>
-        <div className="rounded-3xl p-4 mb-5" style={{ background: card, border: `1px solid ${border}` }}>
-          <ResponsiveContainer width="100%" height={240}>
-            <RadarChart data={WELLNESS_SCORES} margin={{ top: 8, right: 16, bottom: 8, left: 16 }}>
-              <PolarGrid
-                stroke={isDark ? "rgba(255,255,255,0.08)" : "rgba(0,30,80,0.08)"}
-                strokeDasharray="3 3"
-              />
-              <PolarAngleAxis
-                dataKey="label"
-                tick={{
-                  fill: isDark ? "rgba(255,255,255,0.55)" : "rgba(0,30,80,0.55)",
-                  fontSize: 9,
-                  fontFamily: "'DM Sans', sans-serif",
-                  fontWeight: 600,
-                }}
-              />
-              <Radar
-                name="Score"
-                dataKey="score"
-                stroke={theme.accent}
-                fill={theme.accent}
-                fillOpacity={0.18}
-                strokeWidth={2}
-                dot={{ r: 3, fill: theme.accent, strokeWidth: 0 }}
-              />
-              <Tooltip
-                contentStyle={{
-                  background: isDark ? "#1C2333" : "#fff",
-                  border: "none",
-                  borderRadius: 10,
-                  fontSize: 12,
-                  color: isDark ? "white" : "#1C2333",
-                  fontFamily: "'DM Sans', sans-serif",
-                  boxShadow: "0 4px 16px rgba(0,0,0,0.2)",
-                }}
-                formatter={(value: number) => [`${value}/100`, "Score"]}
-              />
-            </RadarChart>
-          </ResponsiveContainer>
-          {/* Color legend dots */}
-          <div className="grid grid-cols-4 gap-x-2 gap-y-1.5 mt-1 px-2">
-            {WELLNESS_SCORES.map(d => (
-              <div key={d.label} className="flex items-center gap-1">
-                <div className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: d.color }} />
-                <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 9, color: ts }}>{d.label}</span>
+        {/* Stats row */}
+        <div className="grid grid-cols-3 gap-3 mb-5">
+          {[
+            { label: "Streak", value: "12d", icon: Zap, color: "#F59E0B" },
+            { label: "Check-ins", value: "47", icon: Star, color: "#8B5CF6" },
+            { label: "Goals Met", value: "89%", icon: Award, color: "#10B981" },
+          ].map(stat => {
+            const Icon = stat.icon;
+            return (
+              <div key={stat.label} className="rounded-2xl p-3 flex flex-col items-center gap-1" style={{ background: card, border: `1px solid ${border}` }}>
+                <Icon size={16} color={stat.color} />
+                <span style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 16, fontWeight: 700, color: tp }}>{stat.value}</span>
+                <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 10, color: ts }}>{stat.label}</span>
               </div>
-            ))}
-          </div>
+            );
+          })}
         </div>
 
-        {/* Dimension scores */}
-        <h2 style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 16, fontWeight: 700, color: tp, marginBottom: 12 }}>
-          Wellness Breakdown
-        </h2>
-        <div className="rounded-2xl p-4 mb-5" style={{ background: card, border: `1px solid ${border}` }}>
-          <div className="flex flex-col gap-3">
-            {WELLNESS_SCORES.map(d => (
-              <div key={d.label} className="flex items-center gap-3">
-                <div className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: d.color }} />
-                <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 12, color: tp, width: 96, flexShrink: 0 }}>{d.label}</span>
-                <div className="flex-1 h-1.5 rounded-full overflow-hidden" style={{ background: isDark ? "rgba(255,255,255,0.08)" : "rgba(0,30,80,0.08)" }}>
-                  <div className="h-full rounded-full" style={{ width: `${d.score}%`, background: d.color }} />
-                </div>
-                <span style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 12, fontWeight: 700, color: d.color, width: 28, textAlign: "right" }}>
-                  {d.score}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Connected Devices — health data summary */}
+        {/* Device data section with sparklines */}
         <DeviceDataSection />
 
         {/* Settings sections */}
@@ -360,46 +387,41 @@ export default function Profile() {
               {section.title}
             </h3>
             <div className="rounded-2xl overflow-hidden" style={{ border: `1px solid ${border}` }}>
-              {section.items.map((item, i) => (
-                <button
-                  key={item.label}
-                  onClick={() => {
-                    if (item.label === "Linked Accounts") {
-                      setLocation("/bank-connect");
-                    } else {
-                      setLocation("/settings");
-                    }
-                  }}
-                  className="w-full flex items-center gap-3 px-4 py-3.5 text-left transition-all active:opacity-70"
-                  style={{
-                    background: card,
-                    borderBottom: i < section.items.length - 1 ? `1px solid ${border}` : "none",
-                  }}
-                >
-                  <div className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: `${theme.accent}18` }}>
-                    <item.icon size={16} color={theme.accent} />
-                  </div>
-                  <div className="flex-1">
-                    <div style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 13, fontWeight: 600, color: tp }}>{item.label}</div>
-                    <div style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 11, color: ts }}>{item.sub}</div>
-                  </div>
-                  <ChevronRight size={15} color={ts} />
-                </button>
-              ))}
+              {section.items.map((item, idx) => {
+                const Icon = item.icon;
+                return (
+                  <button
+                    key={item.label}
+                    className="w-full flex items-center gap-3 px-4 py-3.5 text-left"
+                    style={{
+                      background: card,
+                      borderBottom: idx < section.items.length - 1 ? `1px solid ${border}` : "none",
+                    }}
+                    onClick={() => {}}
+                  >
+                    <div className="w-8 h-8 rounded-xl flex items-center justify-center" style={{ background: `${theme.accent}15` }}>
+                      <Icon size={15} color={theme.accent} />
+                    </div>
+                    <div className="flex-1">
+                      <div style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 13, fontWeight: 600, color: tp }}>{item.label}</div>
+                      <div style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 11, color: ts }}>{item.sub}</div>
+                    </div>
+                    <ChevronRight size={14} color={ts} />
+                  </button>
+                );
+              })}
             </div>
           </div>
         ))}
 
-        {/* Sign out */}
+        {/* Logout */}
         <button
-          className="w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl"
+          className="w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl mb-6"
           style={{ background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.2)" }}
-          onClick={() => setLocation("/")}
+          onClick={() => {}}
         >
-          <LogOut size={16} color="#EF4444" />
-          <span style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 14, fontWeight: 600, color: "#EF4444" }}>
-            Sign Out
-          </span>
+          <LogOut size={15} color="#EF4444" />
+          <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 14, fontWeight: 600, color: "#EF4444" }}>Sign Out</span>
         </button>
       </div>
     </AppShell>

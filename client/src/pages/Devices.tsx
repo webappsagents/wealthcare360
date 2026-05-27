@@ -104,6 +104,18 @@ function MetricCard({ icon: Icon, label, value, unit, color }: {
   );
 }
 
+// ─── Relative time helper ───────────────────────────────────────────────────
+function relativeTimeDev(ts: number): string {
+  const diffMs = Date.now() - ts;
+  const diffMin = Math.floor(diffMs / 60000);
+  if (diffMin < 1) return "just now";
+  if (diffMin < 60) return `${diffMin}m ago`;
+  const diffHr = Math.floor(diffMin / 60);
+  if (diffHr < 24) return `${diffHr}h ago`;
+  const diffDay = Math.floor(diffHr / 24);
+  return `${diffDay}d ago`;
+}
+
 // ─── Provider card ────────────────────────────────────────────────────────────
 function ProviderCard({
   provider,
@@ -153,10 +165,21 @@ function ProviderCard({
               )}
             </div>
             <p className="text-xs text-white/50 mt-0.5">{meta.tagline}</p>
-            {isConnected && connection.lastSyncedAt && (
-              <p className="text-[11px] text-white/40 mt-0.5">
-                Last sync: {fmtDate(connection.lastSyncedAt)}
-              </p>
+            {isConnected && (
+              <div className="flex items-center gap-1 mt-1">
+                <Clock size={10} style={{ color: connection.lastSyncedAt ? "#00C896" : "rgba(255,255,255,0.3)" }} />
+                {connection.lastSyncedAt ? (
+                  <>
+                    <p className="text-[11px]" style={{ color: "#00C896", fontFamily: "'DM Sans', sans-serif" }}>
+                      Synced {relativeTimeDev(new Date(connection.lastSyncedAt).getTime())}
+                    </p>
+                    <span className="text-[10px] text-white/30">·</span>
+                    <p className="text-[10px] text-white/30">{fmtDate(connection.lastSyncedAt)}</p>
+                  </>
+                ) : (
+                  <p className="text-[11px] text-white/40">Never synced — tap Sync to start</p>
+                )}
+              </div>
             )}
           </div>
         </div>

@@ -192,3 +192,17 @@
 - [x] Add getPhysicalScore tRPC query to devices router (returns computed 0-100 score for current user)
 - [x] Add "Device Health" nav item to CoachLayout sidebar (admin-only, links to /admin/devices)
 - [x] Vitest tests remain passing (18 total)
+
+## HEARTBEAT_SECRET + Physical Label + Sparklines (Round 6)
+- [ ] Add HEARTBEAT_SECRET env var via webdev_request_secrets
+- [ ] Add Physical score source sub-label ("via Fitbit" / "via Oura") beneath Physical ring on Dashboard
+- [ ] Add devices.getHistory tRPC query returning 7 days of data per provider
+- [ ] Build 7-day sparkline chart on Profile device cards (steps for Fitbit, readiness for Oura)
+- [x] Vitest tests remain passing (18 total)
+
+## Physical Badge + Sparklines + Last Synced (Round 7)
+- [x] Add "via Fitbit" / "via Oura" source badge beneath Physical dimension ring on Dashboard
+- [x] Add getDeviceHistory tRPC query returning 7 days of data per provider
+- [x] Build 7-day sparkline chart on Profile device cards (steps for Fitbit, readiness score for Oura)
+- [x] Add "Last synced X ago" timestamp to each device card on the Devices page
+- [x] Vitest tests remain passing (18 total)

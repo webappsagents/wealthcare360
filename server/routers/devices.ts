@@ -655,6 +655,52 @@ export const devicesRouter = router({
     return { score, source: "fitbit", date: fitbitRow.date, stepsScore, sleepScore, hrScore };
   }),
 
+  /** Get 7-day history of device data for sparkline charts */
+  getDeviceHistory: protectedProcedure
+    .input(z.object({
+      provider: z.enum(["fitbit", "oura"]).optional(),
+      days: z.number().min(1).max(30).default(7),
+    }))
+    .query(async ({ ctx, input }) => {
+      const db = requireDb(await getDb());
+
+      // Build date range: last N days
+      const rows = await db.select().from(deviceData)
+        .where(eq(deviceData.userId, ctx.user.id))
+        .orderBy(desc(deviceData.date))
+        .limit(input.days * 3); // fetch extra to cover multiple providers
+
+      // Filter by provider if specified
+      const filtered = input.provider
+        ? rows.filter(r => r.provider === input.provider)
+        : rows;
+
+      // Return last N unique dates
+      const seen = new Set<string>();
+      const result = [];
+      for (const row of filtered) {
+        if (!seen.has(row.date)) {
+          seen.add(row.date);
+          result.push({
+            date: row.date,
+            provider: row.provider,
+            steps: row.steps,
+            sleepDurationMin: row.sleepDurationMin,
+            sleepScore: row.sleepScore,
+            readinessScore: row.readinessScore,
+            restingHeartRate: row.restingHeartRate,
+            caloriesBurned: row.caloriesBurned,
+            activeMinutes: row.activeMinutes,
+            hrv: row.hrv,
+          });
+          if (result.length >= input.days) break;
+        }
+      }
+
+      // Return in ascending date order for charts
+      return result.reverse();
+    }),
+
   /** Admin: summary stats across all connected devices */
   adminGetStats: protectedProcedure.query(async ({ ctx }) => {
     if (ctx.user.role !== "admin") {

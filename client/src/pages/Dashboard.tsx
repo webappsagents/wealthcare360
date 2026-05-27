@@ -333,6 +333,21 @@ export default function Dashboard() {
                       <span className="font-bold" style={{ fontFamily: "'DM Mono', monospace", fontSize: 11, color: dim.color }}>{dim.score}%</span>
                       {/* Label */}
                       <span className="text-white/55 text-center leading-tight" style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 8 }}>{dim.label}</span>
+                      {/* Device source badge — only for Physical when device data is available */}
+                      {dim.id === "physical" && devicePhysical?.source && (
+                        <span
+                          className="text-center leading-none px-1 py-0.5 rounded-md"
+                          style={{
+                            fontFamily: "'DM Sans', sans-serif",
+                            fontSize: 7,
+                            background: devicePhysical.source === "oura" ? "rgba(167,139,250,0.2)" : "rgba(20,184,166,0.2)",
+                            color: devicePhysical.source === "oura" ? "#c4b5fd" : "#2dd4bf",
+                            letterSpacing: "0.02em",
+                          }}
+                        >
+                          via {devicePhysical.source === "oura" ? "Oura" : "Fitbit"}
+                        </span>
+                      )}
                     </motion.button>
                   );
                 })}
