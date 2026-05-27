@@ -10,6 +10,7 @@ import { serveStatic, setupVite } from "./vite";
 import { registerPlaidWebhook } from "../plaid";
 import { registerHeartbeatRoutes } from "../heartbeat";
 import { startScheduler } from "../scheduler";
+import { applySecurityMiddleware, trpcLimiter, authLimiter } from "./security";
 
 function isPortAvailable(port: number): Promise<boolean> {
   return new Promise(resolve => {
@@ -33,10 +34,16 @@ async function findAvailablePort(startPort: number = 3000): Promise<number> {
 async function startServer() {
   const app = express();
   const server = createServer(app);
-  // Configure body parser with larger size limit for file uploads
-  app.use(express.json({ limit: "50mb" }));
-  app.use(express.urlencoded({ limit: "50mb", extended: true }));
-  // OAuth callback under /api/oauth/callback
+
+  // ── Security middleware (Helmet, CORS, Rate Limiting, Morgan) ──────────────
+  applySecurityMiddleware(app);
+
+  // Configure body parser with size limits
+  app.use(express.json({ limit: "10mb" }));
+  app.use(express.urlencoded({ limit: "10mb", extended: true }));
+
+  // OAuth callback under /api/oauth/callback (auth rate limiter applied)
+  app.use("/api/oauth", authLimiter);
   registerOAuthRoutes(app);
   // Plaid webhook (raw body needed before JSON parser for signature verification)
   registerPlaidWebhook(app);
@@ -44,9 +51,10 @@ async function startServer() {
   registerHeartbeatRoutes(app);
   // Start in-process cron scheduler (daily device sync at 06:00 UTC)
   startScheduler();
-  // tRPC API
+  // tRPC API (with per-IP rate limiter)
   app.use(
     "/api/trpc",
+    trpcLimiter,
     createExpressMiddleware({
       router: appRouter,
       createContext,

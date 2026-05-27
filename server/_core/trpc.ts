@@ -3,8 +3,26 @@ import { initTRPC, TRPCError } from "@trpc/server";
 import superjson from "superjson";
 import type { TrpcContext } from "./context";
 
+const isProd = process.env.NODE_ENV === "production";
+
 const t = initTRPC.context<TrpcContext>().create({
   transformer: superjson,
+  /**
+   * Error formatter — strips stack traces and internal details in production
+   * so clients never receive server-side file paths or implementation details.
+   */
+  errorFormatter({ shape, error }) {
+    return {
+      ...shape,
+      data: {
+        ...shape.data,
+        // Remove stack trace in production
+        stack: isProd ? undefined : shape.data.stack,
+        // Remove internal path info in production
+        path: isProd ? undefined : shape.data.path,
+      },
+    };
+  },
 });
 
 export const router = t.router;
