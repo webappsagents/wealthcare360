@@ -24,7 +24,8 @@ const config: CapacitorConfig = {
   appName: "WealthCare 360",
 
   // ── Web assets ────────────────────────────────────────────────────────────
-  webDir: "dist",
+  // Vite outputs the client bundle to dist/public (server bundle goes to dist/)
+  webDir: "dist/public",
 
   // ── Server configuration ──────────────────────────────────────────────────
   server: {

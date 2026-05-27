@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CAPACITOR_DEBUG</key>
+	<string>$(CAPACITOR_DEBUG)</string>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>en</string>
+	<key>CFBundleDisplayName</key>
+        <string>WealthCare 360</string>
+	<key>CFBundleExecutable</key>
+	<string>$(EXECUTABLE_NAME)</string>
+	<key>CFBundleIdentifier</key>
+	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleName</key>
+	<string>$(PRODUCT_NAME)</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>$(MARKETING_VERSION)</string>
+	<key>CFBundleVersion</key>
+	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>LSRequiresIPhoneOS</key>
+	<true/>
+	<key>UILaunchStoryboardName</key>
+	<string>LaunchScreen</string>
+	<key>UIMainStoryboardFile</key>
+	<string>Main</string>
+	<key>UIRequiredDeviceCapabilities</key>
+	<array>
+		<string>armv7</string>
+	</array>
+	<key>UISupportedInterfaceOrientations</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+		<string>UIInterfaceOrientationLandscapeLeft</string>
+		<string>UIInterfaceOrientationLandscapeRight</string>
+	</array>
+	<key>UISupportedInterfaceOrientations~ipad</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+		<string>UIInterfaceOrientationPortraitUpsideDown</string>
+		<string>UIInterfaceOrientationLandscapeLeft</string>
+		<string>UIInterfaceOrientationLandscapeRight</string>
+	</array>
+	<key>UIViewControllerBasedStatusBarAppearance</key>
+	<true/>
+
+	<!-- ── Deep Link URL Scheme (OAuth callbacks: wealthcare360://) ── -->
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.wealthcare360.app</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>wealthcare360</string>
+			</array>
+		</dict>
+	</array>
+
+	<!-- ── Privacy Usage Descriptions (required for App Store) ── -->
+	<key>NSCameraUsageDescription</key>
+	<string>WealthCare 360 uses your camera to scan documents and update your profile photo.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>WealthCare 360 accesses your photo library to let you upload a profile photo.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>WealthCare 360 saves wellness charts and reports to your photo library.</string>
+	<key>NSMotionUsageDescription</key>
+	<string>WealthCare 360 uses motion data to track your physical activity for the Physical wellness dimension.</string>
+	<key>NSHealthShareUsageDescription</key>
+	<string>WealthCare 360 reads health data from Apple Health to power your Physical wellness score.</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>WealthCare 360 writes workout and activity data to Apple Health.</string>
+	<key>NSUserTrackingUsageDescription</key>
+	<string>WealthCare 360 does not track you across other apps or websites.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>WealthCare 360 uses Face ID for quick, secure sign-in.</string>
+
+	<!-- ── App Transport Security ── -->
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<!-- Production: HTTPS only -->
+		<key>NSAllowsArbitraryLoads</key>
+		<false/>
+		<!-- Allow localhost for development builds -->
+		<key>NSExceptionDomains</key>
+		<dict>
+			<key>localhost</key>
+			<dict>
+				<key>NSExceptionAllowsInsecureHTTPLoads</key>
+				<true/>
+				<key>NSIncludesSubdomains</key>
+				<true/>
+			</dict>
+		</dict>
+	</dict>
+
+	<!-- ── Background Modes (push notifications + background fetch) ── -->
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>fetch</string>
+		<string>remote-notification</string>
+	</array>
+
+</dict>
+</plist>

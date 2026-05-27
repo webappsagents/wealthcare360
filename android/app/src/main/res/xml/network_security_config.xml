@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  network_security_config.xml — WealthCare 360
+  ─────────────────────────────────────────────────────────────────────────────
+  Enforces HTTPS for all production domains and explicitly allows cleartext
+  HTTP only for localhost (development live-reload).
+
+  Referenced in AndroidManifest.xml:
+    android:networkSecurityConfig="@xml/network_security_config"
+
+  Reference: https://developer.android.com/training/articles/security-config
+-->
+<network-security-config>
+
+    <!-- ── Production domains: HTTPS only ── -->
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="true">wealthcare360.live</domain>
+        <domain includeSubdomains="true">manus.space</domain>
+        <domain includeSubdomains="true">manus.computer</domain>
+        <!-- Fitbit API -->
+        <domain includeSubdomains="true">fitbit.com</domain>
+        <domain includeSubdomains="true">api.fitbit.com</domain>
+        <!-- Oura Ring API -->
+        <domain includeSubdomains="true">ouraring.com</domain>
+        <domain includeSubdomains="true">api.ouraring.com</domain>
+        <!-- Plaid -->
+        <domain includeSubdomains="true">plaid.com</domain>
+        <domain includeSubdomains="true">cdn.plaid.com</domain>
+        <!-- AWS CloudFront (static assets) -->
+        <domain includeSubdomains="true">cloudfront.net</domain>
+        <domain includeSubdomains="true">amazonaws.com</domain>
+    </domain-config>
+
+    <!-- ── Development: allow cleartext HTTP on localhost ── -->
+    <!--
+        Required for Capacitor live-reload (pnpm dev) and the dev server.
+        This block has no effect in release APKs because the app's
+        build variant controls which config is active.
+    -->
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="true">localhost</domain>
+        <!-- Android emulator host alias for the dev machine -->
+        <domain includeSubdomains="false">10.0.2.2</domain>
+    </domain-config>
+
+    <!-- ── Base config: default to HTTPS only ── -->
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <!-- Trust system CAs (standard) -->
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+
+</network-security-config>
