@@ -49,10 +49,13 @@ const CAPACITOR_ORIGINS = [
 function isAllowedOrigin(origin: string | undefined): boolean {
   if (!origin) return true; // same-origin or non-browser (curl, server-to-server)
   if (CAPACITOR_ORIGINS.includes(origin)) return true;
-  // Allow any *.manus.space subdomain (preview URLs)
+  // Allow any *.manus.space subdomain (Manus hosted preview URLs)
   if (/^https:\/\/[a-z0-9-]+\.manus\.space$/.test(origin)) return true;
-  // Allow any *.manus.computer subdomain (dev sandbox URLs)
-  if (/^https:\/\/[a-z0-9-]+\.manus\.computer$/.test(origin)) return true;
+  // Allow any *.manus.computer subdomain (dev sandbox URLs, including port-encoded subdomains)
+  // e.g. https://3000-ixk1eqc9aofzjf5alru49-2fff495c.us2.manus.computer
+  if (/^https:\/\/[a-z0-9-]+(\.us[0-9]+)?\.manus\.computer$/.test(origin)) return true;
+  // Allow wealthcare360.live with or without www
+  if (origin === "https://wealthcare360.live" || origin === "https://www.wealthcare360.live") return true;
   return false;
 }
 
@@ -194,14 +197,24 @@ function createCors() {
 
 // ─── Rate limiters ────────────────────────────────────────────────────────────
 
-/** Global limiter: 100 requests per 15 minutes per IP */
+/**
+ * Global limiter: 500 requests per 15 minutes per IP.
+ * Skips:
+ *   - /api/trpc  → has its own dedicated limiter
+ *   - Vite HMR / static asset paths (/@, /src, /node_modules, /__manus__)
+ *     These are dev-only internal paths that fire dozens of requests on
+ *     page load and must never be rate-limited.
+ *   - /.well-known  → must be freely accessible for App Links verification
+ */
+const SKIP_RATE_LIMIT = /^(\/api\/trpc|\/@|\/@vite|\/@react-refresh|\/src\/|\/node_modules\/|\/__manus__|\/\.well-known)/;
+
 const globalLimiter = rateLimit({
   windowMs: 15 * 60 * 1_000,
-  max: 100,
+  max: 500,
   standardHeaders: "draft-7",
   legacyHeaders: false,
   message: { error: "Too many requests. Please try again later." },
-  skip: (req) => req.path.startsWith("/api/trpc"), // tRPC has its own limiter
+  skip: (req) => SKIP_RATE_LIMIT.test(req.path),
 });
 
 /** Auth limiter: 10 attempts per 15 minutes per IP (brute-force protection) */
