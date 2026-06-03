@@ -27,6 +27,36 @@ export const users = mysqlTable("users", {
 export type User = typeof users.$inferSelect;
 export type InsertUser = typeof users.$inferInsert;
 
+// ─── User Profiles ────────────────────────────────────────────────────────────
+// Extended profile data for all users — persisted separately from the auth users
+// table so it can be updated freely without touching OAuth session data.
+export const userProfiles = mysqlTable("user_profiles", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull().unique(),
+  displayName: varchar("displayName", { length: 120 }),
+  bio: text("bio"),
+  phone: varchar("phone", { length: 32 }),
+  location: varchar("location", { length: 120 }),
+  birthday: varchar("birthday", { length: 10 }),          // YYYY-MM-DD string
+  pronouns: varchar("pronouns", { length: 32 }),
+  occupation: varchar("occupation", { length: 120 }),
+  avatarUrl: text("avatarUrl"),
+  wellnessGoals: json("wellnessGoals").$type<string[]>().default([]),
+  primaryDimension: mysqlEnum("primaryDimension", [
+    "physical", "financial", "emotional", "social",
+    "intellectual", "occupational", "environmental", "spiritual",
+  ]),
+  notificationsEnabled: boolean("notificationsEnabled").default(true).notNull(),
+  reminderTime: varchar("reminderTime", { length: 5 }).default("20:00"),  // HH:MM
+  preferredLanguage: varchar("preferredLanguage", { length: 8 }).default("en"),
+  timezone: varchar("timezone", { length: 64 }).default("America/New_York"),
+  onboardingCompleted: boolean("onboardingCompleted").default(false).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+export type UserProfile = typeof userProfiles.$inferSelect;
+export type InsertUserProfile = typeof userProfiles.$inferInsert;
+
 // ─── Coach Profiles ───────────────────────────────────────────────────────────
 export const coachProfiles = mysqlTable("coach_profiles", {
   id: int("id").autoincrement().primaryKey(),

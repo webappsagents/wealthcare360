@@ -256,3 +256,19 @@
 - [ ] Update CAPACITOR.md with Xcode simulator steps
 - [ ] Update CAPACITOR.md with biometric setup instructions for iOS and Android
 - [ ] Vitest tests remain passing (18 total)
+
+## Profile Page DB Persistence
+
+- [x] Add user_profiles table to drizzle/schema.ts (displayName, bio, phone, location, birthday, pronouns, occupation, avatarUrl, goals, wellness preferences)
+- [x] Push DB schema migration (pnpm db:push)
+- [x] Build server/routers/profile.ts with getProfile, updateProfile, uploadAvatar procedures
+- [x] Register profileRouter in server/routers.ts
+- [x] Rewrite Profile.tsx to load all fields from DB via trpc.profile.getProfile on mount
+- [x] Edit Profile bottom sheet modal with all 7 editable fields (displayName, bio, phone, location, birthday, pronouns, occupation)
+- [x] Save changes via trpc.profile.updateProfile mutation with success/error toast
+- [x] Avatar upload via file picker → base64 → trpc.profile.uploadAvatar → S3 → DB
+- [x] Display profile detail pills (location, occupation, pronouns) and bio under avatar
+- [x] Wellness radar chart wired to live getLatestCheckIn data with static fallback
+- [x] Logout button wired to auth.logout()
+- [x] Fix TypeScript errors: sonner toast import, checkIn cast via unknown
+- [x] 18/18 vitest tests passing

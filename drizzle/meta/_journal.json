@@ -36,6 +36,13 @@
       "when": 1779815082736,
       "tag": "0004_dapper_lady_vermin",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "5",
+      "when": 1780510952691,
+      "tag": "0005_magenta_wolf_cub",
+      "breakpoints": true
     }
   ]
 }

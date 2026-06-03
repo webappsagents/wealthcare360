@@ -1,0 +1,23 @@
+CREATE TABLE `user_profiles` (
+	`id` int AUTO_INCREMENT NOT NULL,
+	`userId` int NOT NULL,
+	`displayName` varchar(120),
+	`bio` text,
+	`phone` varchar(32),
+	`location` varchar(120),
+	`birthday` varchar(10),
+	`pronouns` varchar(32),
+	`occupation` varchar(120),
+	`avatarUrl` text,
+	`wellnessGoals` json DEFAULT ('[]'),
+	`primaryDimension` enum('physical','financial','emotional','social','intellectual','occupational','environmental','spiritual'),
+	`notificationsEnabled` boolean NOT NULL DEFAULT true,
+	`reminderTime` varchar(5) DEFAULT '20:00',
+	`preferredLanguage` varchar(8) DEFAULT 'en',
+	`timezone` varchar(64) DEFAULT 'America/New_York',
+	`onboardingCompleted` boolean NOT NULL DEFAULT false,
+	`createdAt` timestamp NOT NULL DEFAULT (now()),
+	`updatedAt` timestamp NOT NULL DEFAULT (now()) ON UPDATE CURRENT_TIMESTAMP,
+	CONSTRAINT `user_profiles_id` PRIMARY KEY(`id`),
+	CONSTRAINT `user_profiles_userId_unique` UNIQUE(`userId`)
+);
