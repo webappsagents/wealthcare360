@@ -4,7 +4,7 @@
  * Apple-style: one question per screen, spring card-swipe transitions,
  * morphing progress dots, no clutter.
  */
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useLocation } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { useTimeTheme } from "@/contexts/TimeThemeContext";
+import { loadSignupDraft, clearSignupDraft } from "@/const";
 
 const LOGO_URL =
   "https://d2xsxph8kpxj0f.cloudfront.net/310519663371093544/kc2fNgVHt3C36CX4a6MXzp/WealthCare-Logoofficial_e83533c9.png";
@@ -66,6 +67,26 @@ export default function OnboardingSetup() {
 
   const updateProfile = trpc.profile.updateProfile.useMutation();
   const utils = trpc.useUtils();
+
+  // On mount: load any signup draft saved before OAuth redirect and pre-fill answers
+  useEffect(() => {
+    const draft = loadSignupDraft();
+    if (!draft) return;
+    if (draft.primaryGoal)   setPrimaryGoal(draft.primaryGoal);
+    if (draft.wantsBank !== undefined)   setWantsBank(draft.wantsBank);
+    if (draft.wantsFitness !== undefined) setWantsFitness(draft.wantsFitness);
+    // Clear draft so it doesn't re-apply on future visits
+    clearSignupDraft();
+    // Also immediately persist the display name, phone, and birthday from the signup form
+    if (draft.displayName || draft.phone || draft.birthday) {
+      updateProfile.mutate({
+        displayName: draft.displayName || undefined,
+        phone: draft.phone || undefined,
+        birthday: draft.birthday || undefined,
+      });
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const isDark   = theme.isDark;
   const accent   = theme.accent;

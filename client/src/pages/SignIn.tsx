@@ -6,6 +6,7 @@ import { useState } from "react";
 import { useLocation } from "wouter";
 import { motion } from "framer-motion";
 import { Eye, EyeOff, ChevronLeft, Fingerprint } from "lucide-react";
+import { getLoginUrl } from "@/const";
 
 const LOGO_URL = "https://d2xsxph8kpxj0f.cloudfront.net/310519663371093544/kc2fNgVHt3C36CX4a6MXzp/WealthCare-Logoofficial_e83533c9.png";
 const SPLASH_BG = "https://d2xsxph8kpxj0f.cloudfront.net/310519663371093544/kc2fNgVHt3C36CX4a6MXzp/splash-screen-VVHYBPdMV47QGQ2wsSk6vg.webp";
@@ -18,11 +19,8 @@ export default function SignIn() {
   const [loading, setLoading] = useState(false);
 
   const handleSignIn = () => {
-    setLoading(true);
-    setTimeout(() => {
-      setLoading(false);
-      setLocation("/dashboard");
-    }, 1200);
+    // Redirect to real Manus OAuth — the only supported auth method
+    window.location.href = getLoginUrl("/dashboard");
   };
 
   return (

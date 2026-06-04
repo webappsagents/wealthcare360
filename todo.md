@@ -332,3 +332,16 @@
 - [ ] Add Profile Insights card to Profile page above the settings sections
 - [ ] Show streak flame, check-in count, most-improved badge, personality label chip
 - [ ] Log user_events when check-in completed, goal created, document uploaded
+
+## OAuth Sign-Up Fix — User Data Persistence
+
+- [x] Root cause identified: SignUp.tsx and SignIn.tsx were not wired to real Manus OAuth — they used fake setTimeout redirects
+- [x] Updated const.ts with saveSignupDraft / loadSignupDraft / clearSignupDraft helpers using sessionStorage
+- [x] Updated getLoginUrl to support returnPath parameter encoded in OAuth state
+- [x] Fixed sdk.ts decodeState to handle both old (plain base64 URL) and new (JSON) state formats
+- [x] Fixed oauth.ts to call db.seedProfileOnFirstLogin after upsertUser on every OAuth callback
+- [x] Added seedProfileOnFirstLogin to db.ts — uses INSERT IGNORE so it only seeds once per user
+- [x] Wired SignUp.tsx to save draft to sessionStorage then redirect to real Manus OAuth
+- [x] Wired SignIn.tsx to redirect to real Manus OAuth
+- [x] OnboardingSetup.tsx loads signup draft on mount, pre-fills answers, persists displayName/phone/birthday immediately
+- [x] 0 TypeScript errors, 18/18 tests passing

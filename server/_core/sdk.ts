@@ -39,8 +39,19 @@ class OAuthService {
   }
 
   private decodeState(state: string): string {
-    const redirectUri = atob(state);
-    return redirectUri;
+    try {
+      const decoded = atob(state);
+      // New format: JSON with redirectUri + returnPath
+      const parsed = JSON.parse(decoded);
+      if (parsed && typeof parsed.redirectUri === "string") {
+        return parsed.redirectUri;
+      }
+      // Old format: plain URL string
+      return decoded;
+    } catch {
+      // Fallback: treat as plain base64-encoded URL
+      return atob(state);
+    }
   }
 
   async getTokenByCode(

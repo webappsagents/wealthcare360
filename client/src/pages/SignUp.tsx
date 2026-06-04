@@ -7,6 +7,7 @@ import { useState } from "react";
 import { useLocation } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
 import { Eye, EyeOff, ChevronLeft, Check, Shield, Zap, Heart } from "lucide-react";
+import { getLoginUrl, saveSignupDraft } from "@/const";
 
 const LOGO_URL = "https://d2xsxph8kpxj0f.cloudfront.net/310519663371093544/kc2fNgVHt3C36CX4a6MXzp/WealthCare-Logoofficial_e83533c9.png";
 
@@ -63,7 +64,17 @@ export default function SignUp() {
       setDirection(1);
       setStep((s) => (s + 1) as Step);
     } else {
-      setLocation("/dashboard");
+      // Save the signup draft to sessionStorage so it survives the OAuth redirect
+      saveSignupDraft({
+        displayName: [form.firstName, form.lastName].filter(Boolean).join(" ").trim() || undefined,
+        phone: form.phone || undefined,
+        birthday: form.dob || undefined,
+        primaryGoal: selectedGoals[0] || undefined,
+        wantsBank: !!selectedBank,
+        wantsFitness: selectedGoals.includes("health"),
+      });
+      // Redirect to real Manus OAuth — returnPath sends user to onboarding-setup after auth
+      window.location.href = getLoginUrl("/onboarding-setup");
     }
   };
 

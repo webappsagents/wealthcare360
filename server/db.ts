@@ -1,6 +1,6 @@
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { InsertUser, users } from "../drizzle/schema";
+import { InsertUser, userProfiles, users } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
 let _db: ReturnType<typeof drizzle> | null = null;
@@ -87,6 +87,48 @@ export async function getUserByOpenId(openId: string) {
   const result = await db.select().from(users).where(eq(users.openId, openId)).limit(1);
 
   return result.length > 0 ? result[0] : undefined;
+}
+
+/**
+ * Seed user_profiles on first OAuth login.
+ * Uses INSERT IGNORE so it only runs once — subsequent logins are no-ops.
+ * This ensures the profile page always has real data (name from OAuth)
+ * from the very first session, never showing empty defaults.
+ */
+export async function seedProfileOnFirstLogin(
+  openId: string,
+  seed: { displayName?: string | null }
+): Promise<void> {
+  const db = await getDb();
+  if (!db) {
+    console.warn("[Database] Cannot seed profile: database not available");
+    return;
+  }
+
+  try {
+    // Get the internal user id from openId
+    const userRows = await db
+      .select({ id: users.id })
+      .from(users)
+      .where(eq(users.openId, openId))
+      .limit(1);
+
+    if (!userRows.length) {
+      console.warn("[Database] seedProfileOnFirstLogin: user not found for openId", openId);
+      return;
+    }
+
+    const userId = userRows[0].id;
+
+    // INSERT IGNORE — only inserts if no row exists yet (idempotent)
+    await db.execute(
+      sql`INSERT IGNORE INTO user_profiles (userId, displayName, createdAt, updatedAt)
+          VALUES (${userId}, ${seed.displayName ?? null}, NOW(), NOW())`
+    );
+  } catch (error) {
+    // Non-fatal: profile will be auto-created by getProfile procedure if this fails
+    console.error("[Database] Failed to seed profile on first login:", error);
+  }
 }
 
 // TODO: add feature queries here as your schema grows.
