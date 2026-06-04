@@ -40,6 +40,7 @@ import DevicesPage from "./pages/Devices";
 import AdminDevices from "./pages/admin/AdminDevices";
 import Trends from "./pages/Trends";
 import OnboardingSetup from "./pages/OnboardingSetup";
+import ProfileSettings from "./pages/ProfileSettings";
 
 function Router() {
   return (
@@ -56,6 +57,7 @@ function Router() {
       <Route path="/financial" component={FinancialWellness} />
       <Route path="/notifications" component={Notifications} />
       <Route path="/profile" component={Profile} />
+      <Route path="/profile-settings" component={ProfileSettings} />
       <Route path="/goals" component={Goals} />
       <Route path="/goals/new" component={NewGoal} />
       <Route path="/goals/:id/edit" component={EditGoal} />

@@ -345,3 +345,18 @@
 - [x] Wired SignIn.tsx to redirect to real Manus OAuth
 - [x] OnboardingSetup.tsx loads signup draft on mount, pre-fills answers, persists displayName/phone/birthday immediately
 - [x] 0 TypeScript errors, 18/18 tests passing
+
+## Profile Settings Page
+
+- [x] Build /profile-settings page with sections for Personal Info (phone, DOB) and Wellness Goals (primaryGoal, biggestChallenge, reminderTime)
+- [x] Inline edit fields with tap-to-edit UX — no modal required
+- [x] Phone field: formatted input with country code prefix
+- [x] Date of birth: native date picker with formatted display
+- [x] Primary goal: visual card selector matching OnboardingSetup options
+- [x] Biggest challenge: visual chip selector
+- [x] Reminder time: time picker with preset options
+- [x] Save button per section with optimistic update and success toast
+- [x] Load current values from trpc.profile.getProfile on mount
+- [x] Register /profile-settings route in App.tsx
+- [x] Add "Edit Profile Settings" entry point from Profile page (Personal Information row)
+- [x] 0 TypeScript errors, 18/18 tests passing

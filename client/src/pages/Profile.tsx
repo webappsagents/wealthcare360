@@ -416,7 +416,7 @@ const SETTINGS_SECTIONS = [
   {
     title: "Account",
     items: [
-      { icon: User,       label: "Personal Information",  sub: "Name, email, phone" },
+      { icon: User,       label: "Personal Information",  sub: "Name, email, phone, goals", route: "/profile-settings" },
       { icon: Shield,     label: "Privacy & Security",    sub: "2FA, biometrics" },
       { icon: CreditCard, label: "Linked Accounts",       sub: "Banks & devices" },
     ],
@@ -644,7 +644,7 @@ export default function Profile() {
                     key={item.label}
                     className="w-full flex items-center gap-3 px-4 py-3.5 text-left"
                     style={{ background: card, borderBottom: idx < section.items.length - 1 ? `1px solid ${border}` : "none" }}
-                    onClick={() => toast(`${item.label} settings are coming in a future update.`)}
+                    onClick={() => (item as { route?: string }).route ? setLocation((item as { route?: string }).route!) : toast(`${item.label} settings are coming in a future update.`)}
                   >
                     <div className="w-8 h-8 rounded-xl flex items-center justify-center" style={{ background: `${theme.accent}15` }}>
                       <Icon size={15} color={theme.accent} />
