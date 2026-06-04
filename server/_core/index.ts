@@ -8,6 +8,7 @@ import { appRouter } from "../routers";
 import { createContext } from "./context";
 import { serveStatic, setupVite } from "./vite";
 import { registerPlaidWebhook } from "../plaid";
+import { registerFitbitWebhook } from "../fitbit";
 import { registerHeartbeatRoutes } from "../heartbeat";
 import { startScheduler } from "../scheduler";
 import { applySecurityMiddleware, trpcLimiter, authLimiter } from "./security";
@@ -50,6 +51,8 @@ async function startServer() {
   registerOAuthRoutes(app);
   // Plaid webhook (raw body needed before JSON parser for signature verification)
   registerPlaidWebhook(app);
+  // Fitbit webhook (subscriber verification + push notifications)
+  registerFitbitWebhook(app);
   // Heartbeat routes for scheduled jobs (device sync, etc.)
   registerHeartbeatRoutes(app);
   // Start in-process cron scheduler (daily device sync at 06:00 UTC)

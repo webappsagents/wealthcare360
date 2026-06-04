@@ -1,0 +1,43 @@
+{
+  "query": "SELECT COUNT(*) as user_count FROM users; SELECT COUNT(*) as profile_count FROM user_profiles; SELECT COUNT(*) as checkin_count FROM check_ins; SELECT COUNT(*) as doc_count FROM documents; SELECT COUNT(*) as device_count FROM device_connections; SELECT COUNT(*) as tx_count FROM transactions;",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway04.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 2XQZB6MQ8mwh3ba.26522c5951da --database kc2fNgVHt3C36CX4a6MXzp --execute SELECT COUNT(*) as user_count FROM users; SELECT COUNT(*) as profile_count FROM user_profiles; SELECT COUNT(*) as checkin_count FROM check_ins; SELECT COUNT(*) as doc_count FROM documents; SELECT COUNT(*) as device_count FROM device_connections; SELECT COUNT(*) as tx_count FROM transactions;",
+  "rows": [
+    {
+      "user_count": "0"
+    },
+    {
+      "user_count": "profile_count"
+    },
+    {
+      "user_count": "0"
+    },
+    {
+      "user_count": "checkin_count"
+    },
+    {
+      "user_count": "0"
+    },
+    {
+      "user_count": "doc_count"
+    },
+    {
+      "user_count": "0"
+    },
+    {
+      "user_count": "device_count"
+    },
+    {
+      "user_count": "0"
+    },
+    {
+      "user_count": "tx_count"
+    },
+    {
+      "user_count": "0"
+    }
+  ],
+  "messages": [],
+  "stdout": "user_count\n0\nprofile_count\n0\ncheckin_count\n0\ndoc_count\n0\ndevice_count\n0\ntx_count\n0\n",
+  "stderr": "",
+  "execution_time_ms": 304
+}

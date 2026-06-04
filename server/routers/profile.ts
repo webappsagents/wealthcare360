@@ -33,6 +33,10 @@ const updateProfileInput = z.object({
   preferredLanguage: z.string().max(8).optional(),
   timezone: z.string().max(64).optional(),
   onboardingCompleted: z.boolean().optional(),
+  primaryGoal: z.string().max(120).optional().nullable(),
+  biggestChallenge: z.string().max(120).optional().nullable(),
+  wantsBank: z.boolean().optional(),
+  wantsFitness: z.boolean().optional(),
 });
 
 export const profileRouter = router({
@@ -90,6 +94,10 @@ export const profileRouter = router({
       preferredLanguage: profile.preferredLanguage ?? "en",
       timezone: profile.timezone ?? "America/New_York",
       onboardingCompleted: profile.onboardingCompleted,
+      primaryGoal: profile.primaryGoal ?? null,
+      biggestChallenge: profile.biggestChallenge ?? null,
+      wantsBank: profile.wantsBank ?? false,
+      wantsFitness: profile.wantsFitness ?? false,
       createdAt: profile.createdAt,
       updatedAt: profile.updatedAt,
     };
@@ -155,6 +163,10 @@ export const profileRouter = router({
         preferredLanguage: updated.preferredLanguage ?? "en",
         timezone: updated.timezone ?? "America/New_York",
         onboardingCompleted: updated.onboardingCompleted,
+        primaryGoal: updated.primaryGoal ?? null,
+        biggestChallenge: updated.biggestChallenge ?? null,
+        wantsBank: updated.wantsBank ?? false,
+        wantsFitness: updated.wantsFitness ?? false,
         updatedAt: updated.updatedAt,
       };
     }),

@@ -12,9 +12,10 @@
 
 import cron from "node-cron";
 import { getDb } from "./db";
-import { deviceConnections, deviceData, checkIns, users } from "../drizzle/schema";
-import { eq, and, gte } from "drizzle-orm";
+import { deviceConnections, deviceData, checkIns, users, userProfiles, smartNudges } from "../drizzle/schema";
+import { eq, and, gte, desc, sql } from "drizzle-orm";
 import { notifyOwner } from "./_core/notification";
+import { invokeLLM } from "./_core/llm";
 
 // ─── Token refresh helpers ────────────────────────────────────────────────────
 
@@ -289,6 +290,136 @@ async function runCheckInReminder() {
   console.log(`[Scheduler] Check-in reminder complete — ${missingUsers.length} user(s) notified.`);
 }
 
+// ─── Smart Nudges Generator ──────────────────────────────────────────────────
+// Runs at 09:00 UTC daily. For each user who has NOT checked in today,
+// generates a personalized AI nudge and stores it in smart_nudges.
+
+async function runSmartNudges(): Promise<void> {
+  console.log("[Scheduler] Running smart nudges generation…");
+  const db = await getDb();
+  if (!db) {
+    console.error("[Scheduler] Database unavailable — skipping smart nudges.");
+    return;
+  }
+
+  const todayDate = todayStr();
+
+  // Get all users with their profiles
+  const allUsers = await db
+    .select({
+      id: users.id,
+      name: users.name,
+    })
+    .from(users);
+
+  if (allUsers.length === 0) return;
+
+  // Get users who already checked in today
+  const checkedIn = await db
+    .select({ clientId: checkIns.clientId })
+    .from(checkIns)
+    .where(eq(checkIns.date, todayDate));
+
+  const checkedInIds = new Set(checkedIn.map(c => c.clientId));
+
+  let nudgesGenerated = 0;
+
+  for (const user of allUsers) {
+    try {
+      const hasCheckedIn = checkedInIds.has(user.id);
+
+      // Fetch their last check-in for context
+      const [lastCheckIn] = await db
+        .select()
+        .from(checkIns)
+        .where(eq(checkIns.clientId, user.id))
+        .orderBy(desc(checkIns.createdAt))
+        .limit(1);
+
+      // Fetch profile for personalization
+      const [profile] = await db
+        .select({
+          primaryGoal: userProfiles.primaryGoal,
+          biggestChallenge: userProfiles.biggestChallenge,
+          displayName: userProfiles.displayName,
+        })
+        .from(userProfiles)
+        .where(eq(userProfiles.userId, user.id))
+        .limit(1);
+
+      const firstName = profile?.displayName?.split(" ")[0] ?? user.name?.split(" ")[0] ?? "there";
+
+      // Build context for LLM
+      const contextParts = [
+        hasCheckedIn
+          ? `They completed today's wellness check-in. Overall score: ${lastCheckIn?.overallScore ?? "unknown"}/10.`
+          : `They have NOT completed today's wellness check-in yet.`,
+        profile?.primaryGoal ? `Primary goal: ${profile.primaryGoal}.` : "",
+        profile?.biggestChallenge ? `Biggest challenge: ${profile.biggestChallenge}.` : "",
+        lastCheckIn
+          ? `Last check-in scores — Physical: ${lastCheckIn.physical ?? "?"}  Financial: ${lastCheckIn.financial ?? "?"}  Emotional: ${lastCheckIn.emotional ?? "?"}.`
+          : "No previous check-in data.",
+      ].filter(Boolean).join(" ");
+
+      let message = "";
+      let actionLabel = "Check In Now";
+      let actionRoute = "/wellness";
+      let nudgeType = hasCheckedIn ? "goal_progress" : "checkin_missed";
+
+      try {
+        const response = await invokeLLM({
+          messages: [
+            {
+              role: "system",
+              content:
+                "You are a warm, encouraging wellness coach for WealthCare 360. " +
+                "Write a single short, personalized nudge (max 22 words) that motivates the user to take one specific action. " +
+                "Be warm, specific, and actionable. Return plain text only.",
+            },
+            {
+              role: "user",
+              content: `Write a morning nudge for ${firstName}. ${contextParts}`,
+            },
+          ],
+        });
+
+        const raw = response.choices?.[0]?.message?.content;
+        message = typeof raw === "string"
+          ? raw.trim()
+          : Array.isArray(raw)
+            ? raw.map((p: { type: string; text?: string }) => p.type === "text" ? p.text ?? "" : "").join("").trim()
+            : "";
+
+        if (hasCheckedIn) {
+          actionLabel = "View Progress";
+          actionRoute = "/trends";
+        }
+      } catch {
+        message = hasCheckedIn
+          ? `Great job checking in today, ${firstName}! Keep the momentum going.`
+          : `${firstName}, your daily check-in takes 60 seconds — start your wellness day!`;
+      }
+
+      if (!message) continue;
+
+      await db.insert(smartNudges).values({
+        userId: user.id,
+        type: nudgeType,
+        message,
+        actionLabel,
+        actionRoute,
+        triggeredAt: new Date(),
+      });
+
+      nudgesGenerated++;
+    } catch (err) {
+      console.warn(`[Scheduler] Smart nudge failed for user ${user.id}:`, err instanceof Error ? err.message : err);
+    }
+  }
+
+  console.log(`[Scheduler] Smart nudges complete — ${nudgesGenerated} nudge(s) generated.`);
+}
+
 // ─── Scheduler registration ───────────────────────────────────────────────────
 
 export function startScheduler() {
@@ -296,6 +427,13 @@ export function startScheduler() {
   cron.schedule("0 0 6 * * *", () => {
     runDailyDeviceSync().catch(err => {
       console.error("[Scheduler] Unhandled error in daily device sync:", err);
+    });
+  }, { timezone: "UTC" });
+
+  // Smart nudges at 09:00 UTC (morning motivation)
+  cron.schedule("0 0 9 * * *", () => {
+    runSmartNudges().catch(err => {
+      console.error("[Scheduler] Unhandled error in smart nudges:", err);
     });
   }, { timezone: "UTC" });
 
@@ -307,5 +445,6 @@ export function startScheduler() {
   }, { timezone: "UTC" });
 
   console.log("[Scheduler] Daily device sync scheduled at 06:00 UTC");
+  console.log("[Scheduler] Smart nudges scheduled at 09:00 UTC");
   console.log("[Scheduler] Daily check-in reminder scheduled at 20:00 UTC");
 }

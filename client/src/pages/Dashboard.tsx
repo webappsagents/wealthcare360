@@ -93,8 +93,20 @@ export default function Dashboard() {
     setDismissed(prev => new Set(Array.from(prev).concat(dimId)));
   }, []);
 
+  // ── Fetch profile to check onboarding status + personalization ─────────────
+  const { data: profile } = trpc.profile.getProfile.useQuery(
+    undefined,
+    { enabled: isAuthenticated, staleTime: 1000 * 60 * 5, retry: false }
+  );
+
+  // Redirect first-time users to personalization wizard
+  if (isAuthenticated && profile && !profile.onboardingCompleted) {
+    setLocation("/onboarding-setup");
+    return null;
+  }
+
   // Live user display info
-  const displayName = user?.name || "Welcome";
+  const displayName = profile?.displayName || user?.name || "Welcome";
   const firstName = displayName.split(" ")[0];
 
   // ── Fetch latest check-in to drive live dimension scores ──────────────────
@@ -170,6 +182,23 @@ export default function Dashboard() {
   const textPrimary = theme.textPrimary;
   const textSecondary = theme.textSecondary;
 
+  // AI personalized greeting — cached 6 hours
+  const topDim = useMemo(() => [...WELLNESS_DIMS].sort((a, b) => b.score - a.score)[0]?.label, [WELLNESS_DIMS]);
+  const lowDim = useMemo(() => [...WELLNESS_DIMS].sort((a, b) => a.score - b.score)[0]?.label, [WELLNESS_DIMS]);
+  const { data: aiGreeting } = trpc.wellness.getPersonalizedGreeting.useQuery(
+    {
+      firstName,
+      primaryGoal:      profile?.primaryGoal ?? null,
+      biggestChallenge: profile?.biggestChallenge ?? null,
+      overallScore,
+      topDimension: topDim,
+      lowDimension: lowDim,
+      streakDays: 0,
+      hour: theme.hour,
+    },
+    { enabled: isAuthenticated && !!profile, staleTime: 1000 * 60 * 60 * 6, retry: false }
+  );
+
   const showAiSection = isAuthenticated && lowDims.length > 0 && (aiLoading || (aiSuggestions && aiSuggestions.length > 0));
   const allDone = !aiLoading && aiSuggestions && aiSuggestions.length > 0 && visibleSuggestions.length === 0;
 
@@ -192,6 +221,11 @@ export default function Dashboard() {
                 <h1 className="font-extrabold" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 22, letterSpacing: "-0.02em", color: textPrimary }}>
                   {firstName} 👋
                 </h1>
+                {aiGreeting?.greeting && (
+                  <p className="mt-0.5" style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 12.5, color: textSecondary, lineHeight: 1.45, maxWidth: 220 }}>
+                    {aiGreeting.greeting}
+                  </p>
+                )}
               </div>
               <div className="flex items-center gap-2">
                 <button className="w-9 h-9 rounded-full flex items-center justify-center" style={{ background: cardBg, border: `1px solid ${cardBorder}` }}>

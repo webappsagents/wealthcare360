@@ -1,0 +1,52 @@
+{
+  "query": "SHOW TABLES; SHOW COLUMNS FROM users LIKE 'avatarUrl';",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway04.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 2XQZB6MQ8mwh3ba.26522c5951da --database kc2fNgVHt3C36CX4a6MXzp --execute SHOW TABLES; SHOW COLUMNS FROM users LIKE 'avatarUrl';",
+  "rows": [
+    {
+      "Tables_in_kc2fNgVHt3C36CX4a6MXzp": "__drizzle_migrations"
+    },
+    {
+      "Tables_in_kc2fNgVHt3C36CX4a6MXzp": "check_ins"
+    },
+    {
+      "Tables_in_kc2fNgVHt3C36CX4a6MXzp": "coach_client_access"
+    },
+    {
+      "Tables_in_kc2fNgVHt3C36CX4a6MXzp": "coach_notes"
+    },
+    {
+      "Tables_in_kc2fNgVHt3C36CX4a6MXzp": "device_connections"
+    },
+    {
+      "Tables_in_kc2fNgVHt3C36CX4a6MXzp": "device_data"
+    },
+    {
+      "Tables_in_kc2fNgVHt3C36CX4a6MXzp": "documents"
+    },
+    {
+      "Tables_in_kc2fNgVHt3C36CX4a6MXzp": "plaid_items"
+    },
+    {
+      "Tables_in_kc2fNgVHt3C36CX4a6MXzp": "spending_alerts"
+    },
+    {
+      "Tables_in_kc2fNgVHt3C36CX4a6MXzp": "transactions"
+    },
+    {
+      "Tables_in_kc2fNgVHt3C36CX4a6MXzp": "user_profiles"
+    },
+    {
+      "Tables_in_kc2fNgVHt3C36CX4a6MXzp": "users"
+    },
+    {
+      "Tables_in_kc2fNgVHt3C36CX4a6MXzp": "Field\tType\tNull\tKey\tDefault\tExtra"
+    },
+    {
+      "Tables_in_kc2fNgVHt3C36CX4a6MXzp": "avatarUrl\ttext\tYES\t\tNULL\t"
+    }
+  ],
+  "messages": [],
+  "stdout": "Tables_in_kc2fNgVHt3C36CX4a6MXzp\n__drizzle_migrations\ncheck_ins\ncoach_client_access\ncoach_notes\ndevice_connections\ndevice_data\ndocuments\nplaid_items\nspending_alerts\ntransactions\nuser_profiles\nusers\nField\tType\tNull\tKey\tDefault\tExtra\navatarUrl\ttext\tYES\t\tNULL\t\n",
+  "stderr": "",
+  "execution_time_ms": 270
+}

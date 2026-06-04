@@ -39,6 +39,7 @@ import Transactions from "./pages/Transactions";
 import DevicesPage from "./pages/Devices";
 import AdminDevices from "./pages/admin/AdminDevices";
 import Trends from "./pages/Trends";
+import OnboardingSetup from "./pages/OnboardingSetup";
 
 function Router() {
   return (
@@ -46,6 +47,7 @@ function Router() {
       {/* ── App Routes ── */}
       <Route path="/" component={Home} />
       <Route path="/onboarding" component={Onboarding} />
+      <Route path="/onboarding-setup" component={OnboardingSetup} />
       <Route path="/signup" component={SignUp} />
       <Route path="/signin" component={SignIn} />
       <Route path="/dashboard" component={Dashboard} />

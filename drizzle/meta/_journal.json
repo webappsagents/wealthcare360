@@ -43,6 +43,13 @@
       "when": 1780510952691,
       "tag": "0005_magenta_wolf_cub",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "5",
+      "when": 1780535090845,
+      "tag": "0006_sad_mongoose",
+      "breakpoints": true
     }
   ]
 }

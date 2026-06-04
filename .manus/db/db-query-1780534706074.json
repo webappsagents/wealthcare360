@@ -1,0 +1,30 @@
+{
+  "query": "SELECT * FROM __drizzle_migrations ORDER BY created_at;",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway04.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 2XQZB6MQ8mwh3ba.26522c5951da --database kc2fNgVHt3C36CX4a6MXzp --execute SELECT * FROM __drizzle_migrations ORDER BY created_at;",
+  "rows": [
+    {
+      "id": "1",
+      "hash": "814a08e40d7fc2bcfd458759d18319198ca8ae394f2fa15617a78678e9c9c93b",
+      "created_at": "1776136732499"
+    },
+    {
+      "id": "2000001",
+      "hash": "0002_fair_randall_flagg",
+      "created_at": "1776188583588"
+    },
+    {
+      "id": "2000002",
+      "hash": "818fbd5275f8e32f467aa75ab3d506f9e8f3a15d703c070d2653c4ed487b6a34",
+      "created_at": "1776189357495"
+    },
+    {
+      "id": "2030001",
+      "hash": "43b289798cdc259345c1b34945b0c161f7e2de22f709dce6a676c67ff8151c1b",
+      "created_at": "1779815082736"
+    }
+  ],
+  "messages": [],
+  "stdout": "id\thash\tcreated_at\n1\t814a08e40d7fc2bcfd458759d18319198ca8ae394f2fa15617a78678e9c9c93b\t1776136732499\n2000001\t0002_fair_randall_flagg\t1776188583588\n2000002\t818fbd5275f8e32f467aa75ab3d506f9e8f3a15d703c070d2653c4ed487b6a34\t1776189357495\n2030001\t43b289798cdc259345c1b34945b0c161f7e2de22f709dce6a676c67ff8151c1b\t1779815082736\n",
+  "stderr": "",
+  "execution_time_ms": 283
+}

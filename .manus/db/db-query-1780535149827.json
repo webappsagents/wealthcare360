@@ -1,0 +1,9 @@
+{
+  "query": "INSERT INTO __drizzle_migrations (hash, created_at) VALUES ('afaed2130eb1202884c1432fef7a624630a92bffa87d66956ea2dbcc29094c1e', 1776136804704);",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway04.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 2XQZB6MQ8mwh3ba.26522c5951da --database kc2fNgVHt3C36CX4a6MXzp --execute INSERT INTO __drizzle_migrations (hash, created_at) VALUES ('afaed2130eb1202884c1432fef7a624630a92bffa87d66956ea2dbcc29094c1e', 1776136804704);",
+  "rows": [],
+  "messages": [],
+  "stdout": "",
+  "stderr": "",
+  "execution_time_ms": 269
+}

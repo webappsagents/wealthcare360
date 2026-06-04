@@ -282,3 +282,53 @@
 - [x] Consistent border radius (rounded-2xl) across all cards and buttons
 - [x] Customize banner upgraded with gradient shadow and white CTA button
 - [x] 0 TypeScript errors, 18/18 tests passing
+
+## Personalization + Webhook System (5 Layers)
+
+### Layer 0: Schema
+- [ ] Add `user_events` table (id, userId, type, metadata JSON, createdAt)
+- [ ] Add `smart_nudges` table (id, userId, type, message, triggeredAt, readAt)
+- [ ] Extend `user_profiles` with onboarding fields: primaryGoal, biggestChallenge, wantsBank, wantsFitness (already has reminderTime)
+- [ ] Run pnpm db:push
+
+### Layer 1: Onboarding Flow
+- [ ] Build Onboarding.tsx — 5-step full-screen wizard (primaryGoal, biggestChallenge, reminderTime, wantsBank, wantsFitness)
+- [ ] Apple-style card-swipe transitions between steps, progress dots, skip option
+- [ ] On complete: call trpc.profile.updateProfile with answers + set onboardingCompleted=true
+- [ ] Redirect to Dashboard after completion
+- [ ] Gate: if user is logged in and onboardingCompleted=false, redirect to /onboarding before any other page
+- [ ] Register /onboarding route in App.tsx
+
+### Layer 2: Dynamic AI Dashboard Greeting
+- [ ] Add trpc.insights.getDashboardGreeting procedure (protectedProcedure)
+- [ ] Procedure fetches: user name, time of day, streak, lowest dimension from latest check-in, primaryGoal from profile
+- [ ] Calls invokeLLM server-side to generate a 1-2 sentence personalized greeting
+- [ ] Replace static "Good morning" header on Dashboard with live AI greeting
+- [ ] Show skeleton while loading, fall back to static greeting on error
+
+### Layer 3: Plaid Webhooks
+- [ ] Add POST /api/webhooks/plaid Express route (outside tRPC)
+- [ ] Verify Plaid webhook signature using x-plaid-verification header
+- [ ] Handle TRANSACTIONS_SYNC, DEFAULT_UPDATE, HISTORICAL_UPDATE event types
+- [ ] On valid event: call syncPlaidTransactions for the affected userId
+- [ ] Recalculate Financial wellness score after sync
+- [ ] Push in-app smart nudge: "Your financial data was just updated"
+- [ ] Log webhook event to user_events table
+
+### Layer 4: Smart Nudges Cron Job
+- [ ] Add daily 7 AM UTC cron job in scheduler.ts
+- [ ] For each user: check Physical score drop >10pts vs last week
+- [ ] For each user: check spending category exceeding 30-day average by 20%
+- [ ] For each user: check if no check-in in last 3 days
+- [ ] For triggered conditions: call invokeLLM to generate personalized 1-sentence nudge
+- [ ] Insert nudge into smart_nudges table
+- [ ] Surface smart_nudges on Notifications page (merged with existing notifications)
+- [ ] Add trpc.nudges.getUnread and trpc.nudges.markRead procedures
+
+### Layer 5: Profile Insights Section
+- [ ] Add trpc.insights.getProfileInsights procedure
+- [ ] Returns: currentStreak, mostImprovedDimension, totalCheckIns, daysAsMember, wellnessPersonalityLabel (AI-generated)
+- [ ] AI personality label uses top 2 dimensions + engagement pattern (e.g. "Consistent Achiever", "Financial Optimizer")
+- [ ] Add Profile Insights card to Profile page above the settings sections
+- [ ] Show streak flame, check-in count, most-improved badge, personality label chip
+- [ ] Log user_events when check-in completed, goal created, document uploaded

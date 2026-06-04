@@ -279,6 +279,69 @@ Return a JSON array with exactly ${lowDims.length} objects, one per dimension li
       }));
     }),
 
+  // ── AI-powered personalized dashboard greeting ─────────────────────────────────────────────
+  // Generates a short, warm, context-aware greeting based on the user's profile + wellness data.
+  // Cached for 6 hours per user via staleTime on the client.
+  getPersonalizedGreeting: protectedProcedure
+    .input(z.object({
+      firstName:        z.string().max(60),
+      primaryGoal:      z.string().max(120).optional().nullable(),
+      biggestChallenge: z.string().max(120).optional().nullable(),
+      overallScore:     z.number().min(0).max(100).optional(),
+      topDimension:     z.string().max(60).optional(),
+      lowDimension:     z.string().max(60).optional(),
+      streakDays:       z.number().min(0).optional(),
+      hour:             z.number().min(0).max(23),
+    }))
+    .query(async ({ input }) => {
+      const timeOfDay =
+        input.hour < 5  ? "night" :
+        input.hour < 12 ? "morning" :
+        input.hour < 17 ? "afternoon" : "evening";
+
+      const contextLines = [
+        input.primaryGoal      ? `Their primary goal is: ${input.primaryGoal}.`      : "",
+        input.biggestChallenge ? `Their biggest challenge is: ${input.biggestChallenge}.` : "",
+        input.overallScore     ? `Their overall wellness score is ${input.overallScore}/100.` : "",
+        input.topDimension     ? `Their strongest dimension is ${input.topDimension}.`   : "",
+        input.lowDimension     ? `Their lowest dimension is ${input.lowDimension}.`     : "",
+        input.streakDays       ? `They are on a ${input.streakDays}-day check-in streak.` : "",
+      ].filter(Boolean).join(" ");
+
+      try {
+        const response = await invokeLLM({
+          messages: [
+            {
+              role: "system",
+              content:
+                "You are a warm, encouraging life coach for a wellness app called WealthCare 360. " +
+                "Write a single short greeting sentence (max 18 words) that feels personal, specific, and motivating. " +
+                "Do NOT start with 'Good morning/afternoon/evening' — the app already shows that. " +
+                "Do NOT use generic phrases like 'How are you?' or 'Welcome back!'. " +
+                "Reference something specific from their context. Be warm but concise. Return plain text only.",
+            },
+            {
+              role: "user",
+              content:
+                `Write a personalized greeting for ${input.firstName} this ${timeOfDay}. ` +
+                contextLines,
+            },
+          ],
+        });
+
+        const raw = response.choices?.[0]?.message?.content;
+        const text = typeof raw === "string"
+          ? raw
+          : Array.isArray(raw)
+            ? raw.map((p: { type: string; text?: string }) => p.type === "text" ? p.text ?? "" : "").join("")
+            : "";
+
+        return { greeting: text.trim().replace(/^"|"$/g, "") };
+      } catch {
+        return { greeting: `Keep pushing toward your goals, ${input.firstName}.` };
+      }
+    }),
+
   // ── Check if user has completed today's check-in ──────────────────────────────────────────
   getTodayStatus: protectedProcedure.query(async ({ ctx }) => {
     const db = await getDb();
