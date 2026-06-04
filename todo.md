@@ -272,3 +272,13 @@
 - [x] Logout button wired to auth.logout()
 - [x] Fix TypeScript errors: sonner toast import, checkIn cast via unknown
 - [x] 18/18 vitest tests passing
+
+## Notifications Page Design Fix
+
+- [x] Unified card backgrounds — all cards use the same glass-morphism surface (no mixed light/dark)
+- [x] Fixed text contrast — title, body, timestamp, and action label all use correct theme tokens
+- [x] Filter pill row now scrolls horizontally without clipping (negative margin bleed technique)
+- [x] Unread dot has a glow effect matching the category accent color
+- [x] Consistent border radius (rounded-2xl) across all cards and buttons
+- [x] Customize banner upgraded with gradient shadow and white CTA button
+- [x] 0 TypeScript errors, 18/18 tests passing

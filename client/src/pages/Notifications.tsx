@@ -1,7 +1,7 @@
 /**
  * WealthCare 360 — Notifications Screen
- * Uses NotificationsContext for live data: goal reminders, financial alerts, wellness tips, check-in nudges.
- * Features: mark all read, delete, action routing, unread badge, filter chips.
+ * Obsidian Premium design system — fully consistent dark/light theming.
+ * All cards share the same glass-morphism surface, no mixed light/dark backgrounds.
  */
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -9,7 +9,6 @@ import { useLocation } from "wouter";
 import {
   Bell, BellOff, CheckCheck, Trash2, ChevronRight,
   TrendingUp, Target, Sparkles, Calendar, Shield, Settings,
-  Award, BookOpen, Droplets, Heart,
 } from "lucide-react";
 import AppShell from "@/components/AppShell";
 import { useTimeTheme } from "@/contexts/TimeThemeContext";
@@ -42,7 +41,6 @@ const CATEGORY_COLORS: Record<NotifCategory, string> = {
   checkin: "#F59E0B",
 };
 
-// Static seed notifications that always show (from Figma content)
 const STATIC_NOTIFICATIONS = [
   {
     id: "static-1",
@@ -137,12 +135,28 @@ export default function Notifications() {
   const [readStatic, setReadStatic] = useState<Set<string>>(new Set());
 
   const isDark = theme.isDark;
-  const card = isDark ? "rgba(255,255,255,0.06)" : "rgba(255,255,255,0.75)";
-  const border = isDark ? "rgba(255,255,255,0.09)" : "rgba(100,160,220,0.15)";
+
+  // ── Design tokens — single source of truth ──────────────────────────────────
+  // All cards use the same surface so there are no mixed light/dark backgrounds.
+  const pageBg = isDark ? "transparent" : "transparent"; // AppShell owns the bg
+  const cardBase = isDark
+    ? "rgba(255,255,255,0.07)"
+    : "rgba(255,255,255,0.72)";
+  const cardUnread = (color: string) =>
+    isDark ? `${color}14` : `${color}10`;
+  const borderBase = isDark
+    ? "rgba(255,255,255,0.10)"
+    : "rgba(100,160,220,0.18)";
+  const borderUnread = (color: string) =>
+    isDark ? `${color}35` : `${color}28`;
   const tp = theme.textPrimary;
   const ts = theme.textSecondary;
+  const tsMuted = isDark ? "rgba(255,255,255,0.28)" : "rgba(0,30,80,0.32)";
+  const pillActive = theme.accent;
+  const pillInactive = isDark ? "rgba(255,255,255,0.08)" : "rgba(255,255,255,0.65)";
+  const pillBorderInactive = isDark ? "rgba(255,255,255,0.12)" : "rgba(100,160,220,0.22)";
 
-  // Merge live + static notifications, sorted by time
+  // ── Data ─────────────────────────────────────────────────────────────────────
   const allNotifications = [
     ...liveNotifications,
     ...STATIC_NOTIFICATIONS
@@ -154,8 +168,13 @@ export default function Notifications() {
     ? allNotifications
     : allNotifications.filter(n => n.category === filter);
 
-  const totalUnread = unreadCount + STATIC_NOTIFICATIONS.filter(n => !n.read && !readStatic.has(n.id) && !deletedStatic.has(n.id)).length;
+  const totalUnread =
+    unreadCount +
+    STATIC_NOTIFICATIONS.filter(
+      n => !n.read && !readStatic.has(n.id) && !deletedStatic.has(n.id)
+    ).length;
 
+  // ── Handlers ─────────────────────────────────────────────────────────────────
   function handleAction(notif: typeof allNotifications[0]) {
     if (notif.id.startsWith("static-")) {
       setReadStatic(prev => new Set(Array.from(prev).concat(notif.id)));
@@ -183,10 +202,10 @@ export default function Notifications() {
 
   function handleMarkAllRead() {
     markAllRead();
-    const unreadStaticIds = STATIC_NOTIFICATIONS
+    const ids = STATIC_NOTIFICATIONS
       .filter(n => !n.read && !deletedStatic.has(n.id))
       .map(n => n.id);
-    setReadStatic(prev => new Set(Array.from(prev).concat(unreadStaticIds)));
+    setReadStatic(prev => new Set(Array.from(prev).concat(ids)));
   }
 
   const FILTERS: Array<{ key: NotifCategory | "all"; label: string }> = [
@@ -200,58 +219,113 @@ export default function Notifications() {
 
   return (
     <AppShell>
-      <div className="px-5 pb-4">
-        {/* Header */}
-        <div className="flex items-center justify-between mb-5">
+      <div className="px-5 pb-6" style={{ background: pageBg }}>
+
+        {/* ── Header ─────────────────────────────────────────────────────────── */}
+        <div className="flex items-start justify-between mb-5 pt-1">
           <div>
-            <h1 style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 22, fontWeight: 700, color: tp }}>
+            <h1
+              style={{
+                fontFamily: "'Plus Jakarta Sans', sans-serif",
+                fontSize: 24,
+                fontWeight: 800,
+                color: tp,
+                letterSpacing: "-0.4px",
+                lineHeight: 1.15,
+              }}
+            >
               Notifications
             </h1>
-            {totalUnread > 0 && (
-              <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 12, color: theme.accent, marginTop: 2 }}>
+            {totalUnread > 0 ? (
+              <p
+                style={{
+                  fontFamily: "'DM Sans', sans-serif",
+                  fontSize: 12,
+                  fontWeight: 600,
+                  color: theme.accent,
+                  marginTop: 3,
+                }}
+              >
                 {totalUnread} unread
+              </p>
+            ) : (
+              <p
+                style={{
+                  fontFamily: "'DM Sans', sans-serif",
+                  fontSize: 12,
+                  color: ts,
+                  marginTop: 3,
+                }}
+              >
+                All caught up
               </p>
             )}
           </div>
-          <div className="flex gap-2">
+
+          <div className="flex gap-2 mt-1">
             {totalUnread > 0 && (
               <button
                 onClick={handleMarkAllRead}
-                className="flex items-center gap-1.5 px-3 py-2 rounded-xl"
-                style={{ background: card, border: `1px solid ${border}` }}
+                className="flex items-center gap-1.5 px-3.5 py-2 rounded-2xl"
+                style={{
+                  background: `${theme.accent}18`,
+                  border: `1px solid ${theme.accent}35`,
+                }}
               >
                 <CheckCheck size={13} color={theme.accent} />
-                <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 11, color: theme.accent, fontWeight: 600 }}>
+                <span
+                  style={{
+                    fontFamily: "'DM Sans', sans-serif",
+                    fontSize: 11,
+                    fontWeight: 700,
+                    color: theme.accent,
+                  }}
+                >
                   All Read
                 </span>
               </button>
             )}
             <button
-              className="w-9 h-9 rounded-xl flex items-center justify-center"
-              style={{ background: card, border: `1px solid ${border}` }}
+              className="w-9 h-9 rounded-2xl flex items-center justify-center"
+              style={{
+                background: cardBase,
+                border: `1px solid ${borderBase}`,
+              }}
             >
               <Settings size={15} color={ts} />
             </button>
           </div>
         </div>
 
-        {/* Filter chips */}
-        <div className="flex gap-2 overflow-x-auto pb-2 mb-4" style={{ scrollbarWidth: "none" }}>
+        {/* ── Filter chips — horizontally scrollable, no clip ─────────────────── */}
+        <div
+          className="flex gap-2 mb-5"
+          style={{
+            overflowX: "auto",
+            scrollbarWidth: "none",
+            paddingBottom: 2,
+            marginLeft: -20,
+            paddingLeft: 20,
+            marginRight: -20,
+            paddingRight: 20,
+          }}
+        >
           {FILTERS.map(f => {
             const isActive = filter === f.key;
             return (
               <button
                 key={f.key}
                 onClick={() => setFilter(f.key)}
-                className="flex-shrink-0 px-3.5 py-1.5 rounded-full"
+                className="flex-shrink-0 px-4 py-2 rounded-full"
                 style={{
-                  background: isActive ? theme.accent : card,
-                  border: `1px solid ${isActive ? theme.accent : border}`,
+                  background: isActive ? pillActive : pillInactive,
+                  border: `1.5px solid ${isActive ? pillActive : pillBorderInactive}`,
                   fontFamily: "'DM Sans', sans-serif",
                   fontSize: 12,
                   fontWeight: 600,
-                  color: isActive ? "white" : ts,
-                  transition: "all 0.2s ease",
+                  color: isActive ? "#fff" : ts,
+                  transition: "all 0.18s ease",
+                  backdropFilter: "blur(8px)",
                 }}
               >
                 {f.label}
@@ -260,106 +334,134 @@ export default function Notifications() {
           })}
         </div>
 
-        {/* Notification list */}
-        <div className="flex flex-col gap-2.5">
+        {/* ── Notification list ───────────────────────────────────────────────── */}
+        <div className="flex flex-col gap-3">
           <AnimatePresence>
             {filtered.length === 0 ? (
               <motion.div
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
-                className="flex flex-col items-center justify-center py-16 gap-4"
+                className="flex flex-col items-center justify-center py-20 gap-4"
               >
                 <div
                   className="w-16 h-16 rounded-2xl flex items-center justify-center"
-                  style={{ background: card, border: `1px solid ${border}` }}
+                  style={{ background: cardBase, border: `1px solid ${borderBase}` }}
                 >
                   <BellOff size={24} color={ts} />
                 </div>
-                <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 14, color: ts, textAlign: "center" }}>
+                <p
+                  style={{
+                    fontFamily: "'DM Sans', sans-serif",
+                    fontSize: 14,
+                    color: ts,
+                    textAlign: "center",
+                  }}
+                >
                   No notifications here yet
                 </p>
               </motion.div>
             ) : (
-              filtered.map((notif) => {
+              filtered.map(notif => {
                 const Icon = CATEGORY_ICONS[notif.category];
                 const catColor = notif.dimensionColor || CATEGORY_COLORS[notif.category];
+                const isUnread = !notif.read;
 
                 return (
                   <motion.div
                     key={notif.id}
                     layout
-                    initial={{ opacity: 0, y: 10 }}
+                    initial={{ opacity: 0, y: 8 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, x: 40, height: 0, marginBottom: 0 }}
-                    transition={{ duration: 0.25 }}
+                    transition={{ duration: 0.22 }}
                     onClick={() => handleMarkRead(notif.id)}
                     className="relative rounded-2xl p-4 cursor-pointer group"
                     style={{
-                      background: notif.read ? card : isDark ? `${catColor}12` : `${catColor}08`,
-                      border: `1px solid ${notif.read ? border : catColor + "30"}`,
+                      background: isUnread ? cardUnread(catColor) : cardBase,
+                      border: `1px solid ${isUnread ? borderUnread(catColor) : borderBase}`,
+                      backdropFilter: "blur(12px)",
                     }}
                   >
-                    {/* Unread dot */}
-                    {!notif.read && (
+                    {/* Unread indicator dot */}
+                    {isUnread && (
                       <div
-                        className="absolute top-4 right-10 w-2 h-2 rounded-full"
-                        style={{ background: catColor }}
+                        className="absolute top-4 right-11 w-2 h-2 rounded-full"
+                        style={{ background: catColor, boxShadow: `0 0 6px ${catColor}80` }}
                       />
                     )}
 
-                    {/* Delete button */}
+                    {/* Delete button — visible on hover/press */}
                     <button
-                      onClick={(e) => { e.stopPropagation(); handleDelete(notif.id); }}
-                      className="absolute top-3 right-3 w-6 h-6 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                      onClick={e => { e.stopPropagation(); handleDelete(notif.id); }}
+                      className="absolute top-3 right-3 w-7 h-7 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
                       style={{ background: "rgba(239,68,68,0.15)" }}
                     >
-                      <Trash2 size={11} color="#EF4444" />
+                      <Trash2 size={12} color="#EF4444" />
                     </button>
 
                     <div className="flex gap-3">
-                      {/* Icon */}
+                      {/* Category icon */}
                       <div
-                        className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0"
-                        style={{ background: `${catColor}18`, border: `1px solid ${catColor}30` }}
+                        className="w-11 h-11 rounded-2xl flex items-center justify-center flex-shrink-0"
+                        style={{
+                          background: `${catColor}20`,
+                          border: `1px solid ${catColor}35`,
+                        }}
                       >
-                        <Icon size={16} color={catColor} />
+                        <Icon size={18} color={catColor} />
                       </div>
 
-                      {/* Content */}
-                      <div className="flex-1 min-w-0 pr-4">
-                        <div className="flex items-start justify-between gap-2 mb-1">
-                          <p style={{
+                      {/* Text content */}
+                      <div className="flex-1 min-w-0 pr-5">
+                        <p
+                          style={{
                             fontFamily: "'Plus Jakarta Sans', sans-serif",
-                            fontSize: 13,
-                            fontWeight: notif.read ? 500 : 700,
+                            fontSize: 13.5,
+                            fontWeight: isUnread ? 700 : 600,
                             color: tp,
                             lineHeight: 1.3,
-                          }}>
-                            {notif.title}
-                          </p>
-                        </div>
-                        <p style={{
-                          fontFamily: "'DM Sans', sans-serif",
-                          fontSize: 12,
-                          color: ts,
-                          lineHeight: 1.5,
-                          marginBottom: 8,
-                        }}>
+                            marginBottom: 4,
+                          }}
+                        >
+                          {notif.title}
+                        </p>
+                        <p
+                          style={{
+                            fontFamily: "'DM Sans', sans-serif",
+                            fontSize: 12,
+                            color: ts,
+                            lineHeight: 1.55,
+                            marginBottom: 10,
+                          }}
+                        >
                           {notif.body}
                         </p>
 
                         <div className="flex items-center justify-between">
-                          <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 10, color: isDark ? "rgba(255,255,255,0.25)" : "rgba(0,30,80,0.3)" }}>
+                          <span
+                            style={{
+                              fontFamily: "'DM Sans', sans-serif",
+                              fontSize: 10.5,
+                              color: tsMuted,
+                              fontWeight: 500,
+                            }}
+                          >
                             {timeAgo(notif.timestamp)}
                           </span>
 
                           {notif.actionLabel && (
                             <button
-                              onClick={(e) => { e.stopPropagation(); handleAction(notif); }}
-                              className="flex items-center gap-1"
-                              style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 11, fontWeight: 600, color: catColor }}
+                              onClick={e => { e.stopPropagation(); handleAction(notif); }}
+                              className="flex items-center gap-0.5"
+                              style={{
+                                fontFamily: "'DM Sans', sans-serif",
+                                fontSize: 11.5,
+                                fontWeight: 700,
+                                color: catColor,
+                              }}
                             >
-                              {notif.actionLabel} <ChevronRight size={11} />
+                              {notif.actionLabel}
+                              <ChevronRight size={12} />
                             </button>
                           )}
                         </div>
@@ -372,29 +474,54 @@ export default function Notifications() {
           </AnimatePresence>
         </div>
 
-        {/* Customize banner */}
+        {/* ── Customize banner ────────────────────────────────────────────────── */}
         <div
-          className="rounded-2xl p-5 mt-6 flex flex-col items-center text-center gap-2"
+          className="rounded-3xl p-5 mt-6 flex flex-col items-center text-center gap-2"
           style={{
-            background: `linear-gradient(135deg, ${theme.accent} 0%, ${theme.accent}99 100%)`,
+            background: isDark
+              ? `linear-gradient(135deg, ${theme.accent}CC 0%, #8B5CF6CC 100%)`
+              : `linear-gradient(135deg, ${theme.accent} 0%, #8B5CF6 100%)`,
+            boxShadow: `0 8px 32px ${theme.accent}40`,
           }}
         >
           <div className="w-12 h-12 rounded-full bg-white/20 flex items-center justify-center mb-1">
             <Bell size={22} color="#fff" />
           </div>
-          <h3 style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 16, fontWeight: 700, color: "#fff" }}>
+          <h3
+            style={{
+              fontFamily: "'Plus Jakarta Sans', sans-serif",
+              fontSize: 16,
+              fontWeight: 700,
+              color: "#fff",
+            }}
+          >
             Customize Your Notifications
           </h3>
-          <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 12, color: "rgba(255,255,255,0.85)" }}>
+          <p
+            style={{
+              fontFamily: "'DM Sans', sans-serif",
+              fontSize: 12,
+              color: "rgba(255,255,255,0.85)",
+              lineHeight: 1.5,
+            }}
+          >
             Choose what matters most and when you want to be notified.
           </p>
           <button
-            className="mt-1 px-5 py-2.5 rounded-xl font-semibold text-sm"
-            style={{ background: "#fff", color: theme.accent, fontFamily: "'Plus Jakarta Sans', sans-serif" }}
+            className="mt-2 px-6 py-2.5 rounded-2xl font-semibold text-sm"
+            style={{
+              background: "rgba(255,255,255,0.95)",
+              color: theme.accent,
+              fontFamily: "'Plus Jakarta Sans', sans-serif",
+              fontSize: 13,
+              fontWeight: 700,
+              boxShadow: "0 2px 12px rgba(0,0,0,0.15)",
+            }}
           >
             Notification Settings
           </button>
         </div>
+
       </div>
     </AppShell>
   );
