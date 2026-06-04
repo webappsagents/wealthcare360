@@ -470,6 +470,13 @@ export default function Profile() {
   const checkInQuery = trpc.wellness.getLatestCheckIn.useQuery();
   const checkIn = checkInQuery.data;
 
+  // ── Real stats from DB ──
+  const wellnessStatsQuery = trpc.wellness.getWellnessStats.useQuery();
+  const goalsStatsQuery = trpc.goals.getWellnessStats.useQuery();
+  const streak = wellnessStatsQuery.data?.streak ?? 0;
+  const totalCheckIns = wellnessStatsQuery.data?.totalCheckIns ?? 0;
+  const goalsMetPercent = goalsStatsQuery.data?.goalsMetPercent ?? 0;
+
   const WELLNESS_DIMS = [
     { label: "Physical",      key: "physical",      color: "#3B82F6" },
     { label: "Financial",     key: "financial",      color: "#10B981" },
@@ -609,9 +616,9 @@ export default function Profile() {
         {/* Stats row */}
         <div className="grid grid-cols-3 gap-3 mb-5">
           {[
-            { label: "Streak",    value: "12d", icon: Zap,   color: "#F59E0B" },
-            { label: "Check-ins", value: "47",  icon: Star,  color: "#8B5CF6" },
-            { label: "Goals Met", value: "89%", icon: Award, color: "#10B981" },
+            { label: "Streak",    value: streak > 0 ? `${streak}d` : "0d",  icon: Zap,   color: "#F59E0B" },
+            { label: "Check-ins", value: String(totalCheckIns),               icon: Star,  color: "#8B5CF6" },
+            { label: "Goals Met", value: `${goalsMetPercent}%`,               icon: Award, color: "#10B981" },
           ].map(stat => {
             const Icon = stat.icon;
             return (

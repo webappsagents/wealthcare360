@@ -555,7 +555,7 @@ export default function WellnessDimension() {
         ) : (
           <div className="flex flex-col gap-3">
             {dimensionGoals.map((g) => {
-              const progress = Math.min(Math.round((g.currentValue / g.targetValue) * 100), 100);
+              const progress = Math.min(g.progress ?? 0, 100);
               return (
                 <motion.button
                   key={g.id}
@@ -589,7 +589,7 @@ export default function WellnessDimension() {
                   </div>
                   <div className="flex justify-between">
                     <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 11, color: ts }}>
-                      {g.currentValue.toLocaleString()} / {g.targetValue.toLocaleString()} {g.unit}
+                      {progress}% complete
                     </span>
                     {g.completed && (
                       <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 11, color: "#10B981", fontWeight: 600 }}>✓ Complete</span>

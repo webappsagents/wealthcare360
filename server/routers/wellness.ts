@@ -342,6 +342,39 @@ Return a JSON array with exactly ${lowDims.length} objects, one per dimension li
       }
     }),
 
+  // ── Streak + total check-in count for Profile stats ─────────────────────────────────────
+  getWellnessStats: protectedProcedure.query(async ({ ctx }) => {
+    const db = await getDb();
+    if (!db) return { streak: 0, totalCheckIns: 0 };
+
+    const rows = await db
+      .select({ date: checkIns.date })
+      .from(checkIns)
+      .where(eq(checkIns.clientId, ctx.user.id))
+      .orderBy(desc(checkIns.date));
+
+    const totalCheckIns = rows.length;
+
+    // Calculate consecutive-day streak from today backwards
+    let streak = 0;
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const dateSet = new Set(rows.map((r) => r.date));
+
+    for (let i = 0; i < 365; i++) {
+      const d = new Date(today);
+      d.setDate(today.getDate() - i);
+      const key = d.toISOString().split("T")[0];
+      if (dateSet.has(key)) {
+        streak++;
+      } else {
+        break;
+      }
+    }
+
+    return { streak, totalCheckIns };
+  }),
+
   // ── Check if user has completed today's check-in ──────────────────────────────────────────
   getTodayStatus: protectedProcedure.query(async ({ ctx }) => {
     const db = await getDb();

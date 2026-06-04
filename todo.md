@@ -360,3 +360,15 @@
 - [x] Register /profile-settings route in App.tsx
 - [x] Add "Edit Profile Settings" entry point from Profile page (Personal Information row)
 - [x] 0 TypeScript errors, 18/18 tests passing
+
+## User Data Flow Audit Fixes
+
+- [x] Fix 1: Goals are stored in localStorage with a shared key — not user-scoped. Rewrote GoalsContext to use tRPC DB calls (goals table). All goal pages (Goals, GoalDetail, NewGoal, EditGoal) now use DB-backed data.
+- [x] Fix 2: Notifications use localStorage with seed data — not user-scoped. Rewrote Notifications page to use trpc.nudges router for real per-user smart nudges.
+- [x] Fix 3: Profile stats (Streak "12d", Check-ins "47", Goals Met "89%") were hardcoded. Added getWellnessStats procedure to wellness router; Profile page now shows real streak, check-in count, and goals-met % from DB.
+- [x] Fix 4: WellnessDimension goals section used currentValue/targetValue/unit fields that no longer exist. Updated to use progress field.
+- [x] Fix 5: GoalsContext SEED_GOALS replaced with empty state + "Create your first goal" CTA for new users.
+- [x] Added goalsRouter to server/routers.ts with getGoals, createGoal, updateGoal, deleteGoal procedures wired to the goals DB table.
+- [x] Added nudgesRouter to server/routers.ts with getNudges, getUnreadCount, markRead, markAllRead procedures.
+- [x] Added getWellnessStats procedure to wellness router (streak + totalCheckIns from check_ins table).
+- [x] 0 TypeScript errors, 18/18 tests passing.
