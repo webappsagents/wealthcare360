@@ -7,7 +7,7 @@ import { TRPCError } from "@trpc/server";
 import { desc, eq, gte, and } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "../db";
-import { checkIns } from "../../drizzle/schema";
+import { checkIns, goals, deviceData, plaidItems, transactions } from "../../drizzle/schema";
 import { protectedProcedure, router } from "../_core/trpc";
 import { invokeLLM } from "../_core/llm";
 
@@ -341,6 +341,90 @@ Return a JSON array with exactly ${lowDims.length} objects, one per dimension li
         return { greeting: `Keep pushing toward your goals, ${input.firstName}.` };
       }
     }),
+
+  // ── Unified dimension scores from all real data sources ─────────────────────────────────
+  // Returns null scores when user has no data — NO defaults, NO fake values.
+  // Score sources: check-in (base), device data (Physical), Plaid (Financial), goals bonus.
+  getDimensionScores: protectedProcedure.query(async ({ ctx }) => {
+    const db = await getDb();
+    if (!db) return null;
+    const userId = ctx.user.id;
+
+    // 1. Latest check-in
+    const ciRows = await db.select().from(checkIns)
+      .where(eq(checkIns.clientId, userId))
+      .orderBy(desc(checkIns.createdAt)).limit(1);
+    const ci = ciRows[0] ?? null;
+    const ciScore = (v: number | null | undefined): number | null =>
+      v != null && v > 0 ? Math.round((v / 10) * 100) : null;
+
+    // 2. Device data (Physical override)
+    let physicalDevice: number | null = null;
+    let physicalSource = "none";
+    const devRows = await db.select().from(deviceData)
+      .where(eq(deviceData.userId, userId))
+      .orderBy(desc(deviceData.date)).limit(10);
+    if (devRows.length > 0) {
+      const oura = devRows.find(r => r.provider === "oura" && r.readinessScore != null);
+      if (oura?.readinessScore != null) {
+        physicalDevice = oura.readinessScore; physicalSource = "oura";
+      } else {
+        const fb = devRows.find(r => r.provider === "fitbit");
+        if (fb) {
+          const parts: number[] = [];
+          if (fb.steps != null) parts.push(Math.min(100, Math.round((fb.steps / 10000) * 100)));
+          if (fb.sleepDurationMin != null) parts.push(Math.min(100, Math.max(0, Math.round(((fb.sleepDurationMin - 300) / 240) * 100))));
+          if (fb.restingHeartRate != null) parts.push(Math.min(100, Math.max(0, Math.round(((80 - fb.restingHeartRate) / 30) * 100))));
+          if (parts.length > 0) { physicalDevice = Math.round(parts.reduce((a, b) => a + b, 0) / parts.length); physicalSource = "fitbit"; }
+        }
+      }
+    }
+
+    // 3. Plaid financial score
+    let financialPlaid: number | null = null;
+    const linked = await db.select({ id: plaidItems.id }).from(plaidItems)
+      .where(and(eq(plaidItems.userId, userId), eq(plaidItems.isActive, true))).limit(1);
+    if (linked.length > 0) {
+      const since = new Date(); since.setDate(since.getDate() - 30);
+      const txRows = await db.select({ amount: transactions.amount, customCategory: transactions.customCategory })
+        .from(transactions)
+        .where(and(eq(transactions.userId, userId), gte(transactions.date, since.toISOString().slice(0, 10)), eq(transactions.pending, false)));
+      if (txRows.length > 0) {
+        const income = txRows.filter(t => t.customCategory === "income" && t.amount < 0).reduce((s, t) => s + Math.abs(t.amount), 0);
+        const savings = txRows.filter(t => t.customCategory === "savings" && t.amount < 0).reduce((s, t) => s + Math.abs(t.amount), 0);
+        const expenses = txRows.filter(t => t.amount > 0).reduce((s, t) => s + t.amount, 0);
+        const savingsScore = Math.min(40, Math.round(((income > 0 ? savings / income : 0) / 0.20) * 40));
+        const spendScore = Math.max(0, Math.round((1 - Math.min(income > 0 ? expenses / income : 1, 1)) * 40));
+        const cats = new Set(txRows.map(t => t.customCategory).filter(Boolean));
+        financialPlaid = Math.max(0, Math.min(100, savingsScore + spendScore + Math.min(20, Math.round((cats.size / 8) * 20))));
+      }
+    }
+
+    // 4. Goals bonus per dimension (+5 per active goal with progress > 50%, max +10)
+    const userGoals = await db.select({ dimension: goals.dimension, progress: goals.progress, status: goals.status })
+      .from(goals).where(eq(goals.clientId, userId));
+    const goalBonus = (dim: string) =>
+      Math.min(10, userGoals.filter(g => g.dimension === dim && g.status === "active" && (g.progress ?? 0) > 50).length * 5);
+
+    // 5. Build per-dimension scores — null means no data yet
+    const DIMS = ["physical", "financial", "emotional", "social", "intellectual", "occupational", "environmental", "spiritual"] as const;
+    type DimKey = typeof DIMS[number];
+    const scores = {} as Record<DimKey, { score: number | null; source: string }>;
+    for (const dim of DIMS) {
+      let score: number | null = null;
+      let source = "none";
+      if (dim === "physical" && physicalDevice !== null) { score = physicalDevice; source = physicalSource; }
+      else if (dim === "financial" && financialPlaid !== null) { score = financialPlaid; source = "plaid"; }
+      else if (ci) { const raw = ci[dim as keyof typeof ci]; const s = ciScore(typeof raw === "number" ? raw : null); if (s !== null) { score = s; source = "check-in"; } }
+      if (score !== null) score = Math.min(100, score + goalBonus(dim));
+      scores[dim] = { score, source };
+    }
+    const withData = Object.values(scores).filter(s => s.score !== null);
+    const overallScore = withData.length > 0 ? Math.round(withData.reduce((s, d) => s + (d.score ?? 0), 0) / withData.length) : null;
+    const hasGoals = userGoals.length > 0;
+    const hasCheckIn = ci !== null;
+    return { scores, overallScore, hasGoals, hasCheckIn, hasDeviceData: physicalDevice !== null, hasPlaidData: financialPlaid !== null };
+  }),
 
   // ── Streak + total check-in count for Profile stats ─────────────────────────────────────
   getWellnessStats: protectedProcedure.query(async ({ ctx }) => {

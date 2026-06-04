@@ -17,35 +17,19 @@ import {
 import { AreaChart, Area, ResponsiveContainer, Tooltip } from "recharts";
 import { useTimeTheme } from "@/contexts/TimeThemeContext";
 
-const spendingData = [
-  { day: "Mon", value: 1200 }, { day: "Tue", value: 1800 }, { day: "Wed", value: 1400 },
-  { day: "Thu", value: 2200 }, { day: "Fri", value: 1900 }, { day: "Sat", value: 2800 }, { day: "Sun", value: 2400 },
-];
-
-// Static dimension metadata (icons, colors) — scores are overridden by live check-in data
+// Static dimension metadata (icons, colors) — scores come from DB only, never defaulted
 const DIM_META = [
-  { id: "physical",      label: "Physical",      defaultScore: 78, icon: Activity,    color: "#3B82F6", bg: "rgba(59,130,246,0.15)" },
-  { id: "financial",     label: "Financial",     defaultScore: 85, icon: DollarSign,  color: "#10B981", bg: "rgba(16,185,129,0.15)" },
-  { id: "emotional",     label: "Emotional",     defaultScore: 72, icon: Heart,       color: "#F59E0B", bg: "rgba(245,158,11,0.15)" },
-  { id: "social",        label: "Social",        defaultScore: 68, icon: Users,       color: "#EC4899", bg: "rgba(236,72,153,0.15)" },
-  { id: "intellectual",  label: "Intellectual",  defaultScore: 90, icon: BookOpen,    color: "#8B5CF6", bg: "rgba(139,92,246,0.15)" },
-  { id: "occupational",  label: "Occupational",  defaultScore: 75, icon: Briefcase,   color: "#F97316", bg: "rgba(249,115,22,0.15)" },
-  { id: "environmental", label: "Environmental", defaultScore: 82, icon: Leaf,        color: "#22C55E", bg: "rgba(34,197,94,0.15)" },
-  { id: "spiritual",     label: "Spiritual",     defaultScore: 70, icon: Sparkles,    color: "#A78BFA", bg: "rgba(167,139,250,0.15)" },
+  { id: "physical",      label: "Physical",      icon: Activity,    color: "#3B82F6", bg: "rgba(59,130,246,0.15)" },
+  { id: "financial",     label: "Financial",     icon: DollarSign,  color: "#10B981", bg: "rgba(16,185,129,0.15)" },
+  { id: "emotional",     label: "Emotional",     icon: Heart,       color: "#F59E0B", bg: "rgba(245,158,11,0.15)" },
+  { id: "social",        label: "Social",        icon: Users,       color: "#EC4899", bg: "rgba(236,72,153,0.15)" },
+  { id: "intellectual",  label: "Intellectual",  icon: BookOpen,    color: "#8B5CF6", bg: "rgba(139,92,246,0.15)" },
+  { id: "occupational",  label: "Occupational",  icon: Briefcase,   color: "#F97316", bg: "rgba(249,115,22,0.15)" },
+  { id: "environmental", label: "Environmental", icon: Leaf,        color: "#22C55E", bg: "rgba(34,197,94,0.15)" },
+  { id: "spiritual",     label: "Spiritual",     icon: Sparkles,    color: "#A78BFA", bg: "rgba(167,139,250,0.15)" },
 ];
 
-const RECENT_TRANSACTIONS = [
-  { name: "Whole Foods Market", amount: -84.32, category: "Food", time: "2h ago", icon: "🛒" },
-  { name: "Salary Deposit", amount: 4200.00, category: "Income", time: "Yesterday", icon: "💼" },
-  { name: "Netflix", amount: -15.99, category: "Entertainment", time: "2d ago", icon: "🎬" },
-  { name: "Planet Fitness", amount: -24.99, category: "Health", time: "3d ago", icon: "💪" },
-];
-
-const ACTIVE_GOALS = [
-  { label: "Emergency Fund", progress: 80, target: "$10,000", current: "$8,000", color: "#F5A623" },
-  { label: "Morning Workout", progress: 65, target: "30 days", current: "19 days", color: "#3B82F6" },
-  { label: "Mindfulness", progress: 45, target: "60 days", current: "27 days", color: "#A78BFA" },
-];
+// No hardcoded data — all data comes from DB via tRPC
 
 function getGreeting(hour: number) {
   if (hour < 5)  return "Good Night";
@@ -109,58 +93,44 @@ export default function Dashboard() {
   const displayName = profile?.displayName || user?.name || "Welcome";
   const firstName = displayName.split(" ")[0];
 
-  // ── Fetch latest check-in to drive live dimension scores ──────────────────
-  const { data: latestCheckIn } = trpc.wellness.getLatestCheckIn.useQuery(
+    // ── Fetch all dimension scores from unified server procedure (no defaults) ──
+  const { data: dimData } = trpc.wellness.getDimensionScores.useQuery(
     undefined,
     { enabled: isAuthenticated, staleTime: 1000 * 60 * 5, retry: false }
   );
-
-  // ── Fetch device-based Physical score (Fitbit/Oura) ────────────────────────────────────
-  const { data: devicePhysical } = trpc.devices.getPhysicalScore.useQuery(
-    undefined,
-    { enabled: isAuthenticated, staleTime: 1000 * 60 * 10, retry: false }
-  );
-
-  // ── Fetch Plaid-based Financial score ───────────────────────────────────────────────────
-  const { data: plaidFinancial } = trpc.plaid.getFinancialScore.useQuery(
+  // ── Fetch Plaid financial summary for the financial cards ────────────────────
+  const { data: plaidSummary } = trpc.plaid.getFinancialScore.useQuery(
     undefined,
     { enabled: isAuthenticated, staleTime: 1000 * 60 * 15, retry: false }
   );
-
-  // Merge live check-in scores (scale 1-10 → 0-100) with static defaults.
-  // Physical dimension is overridden by device data when available.
+  // Build WELLNESS_DIMS from real DB scores — null score = no data yet
   const WELLNESS_DIMS = useMemo(() => {
     return DIM_META.map(dim => {
-      let score = dim.defaultScore;
-      if (latestCheckIn) {
-        const raw = latestCheckIn[dim.id as keyof typeof latestCheckIn];
-        if (typeof raw === "number" && raw > 0) {
-          score = Math.round((raw / 10) * 100);
-        }
-      }
-      // Override Physical score with device data if available (more accurate)
-      if (dim.id === "physical" && devicePhysical?.score != null) {
-        score = devicePhysical.score;
-      }
-      // Override Financial score with Plaid transaction data if available
-      if (dim.id === "financial" && plaidFinancial?.score != null) {
-        score = plaidFinancial.score;
-      }
+      const scoreEntry = dimData?.scores?.[dim.id as keyof typeof dimData.scores];
+      const score = scoreEntry?.score ?? null;
       return { ...dim, score };
     });
-  }, [latestCheckIn, devicePhysical, plaidFinancial]);
-
-  const overallScore = useMemo(
-    () => Math.round(WELLNESS_DIMS.reduce((s, d) => s + d.score, 0) / WELLNESS_DIMS.length),
-    [WELLNESS_DIMS]
-  );
-
-  // Dimensions below 70% — used for AI suggestions query
+  }, [dimData]);
+  const hasAnyData = (dimData?.hasCheckIn || dimData?.hasGoals || dimData?.hasDeviceData || dimData?.hasPlaidData) ?? false;
+  const overallScore = dimData?.overallScore ?? null;
+  // Dimensions below 70% with real data — used for AI suggestions
   const lowDims = useMemo(
-    () => WELLNESS_DIMS.filter(d => d.score < 70).map(d => ({ id: d.id, label: d.label, score: d.score })),
+    () => WELLNESS_DIMS.filter(d => d.score !== null && d.score < 70).map(d => ({ id: d.id, label: d.label, score: d.score! })),
     [WELLNESS_DIMS]
   );
 
+  // ── Fetch real goals from DB ───────────────────────────────────────────────────
+  const { data: goalsData } = trpc.goals.getGoals.useQuery(
+    undefined,
+    { enabled: isAuthenticated, staleTime: 1000 * 60 * 5, retry: false }
+  );
+  const activeGoals = (goalsData ?? []).filter((g: { status: string }) => g.status === "active").slice(0, 3);
+  // ── Fetch real transactions from DB (Plaid-synced) ──────────────────────────────
+  const { data: txData } = trpc.plaid.getTransactions.useQuery(
+    { limit: 4 },
+    { enabled: isAuthenticated, staleTime: 1000 * 60 * 10, retry: false }
+  );
+  const recentTransactions = txData?.transactions ?? [];
   const { data: aiSuggestions, isLoading: aiLoading } = trpc.wellness.getActivitySuggestions.useQuery(
     { dimensions: lowDims.length > 0 ? lowDims : [{ id: "social", label: "Social", score: 0 }] },
     {
@@ -183,14 +153,14 @@ export default function Dashboard() {
   const textSecondary = theme.textSecondary;
 
   // AI personalized greeting — cached 6 hours
-  const topDim = useMemo(() => [...WELLNESS_DIMS].sort((a, b) => b.score - a.score)[0]?.label, [WELLNESS_DIMS]);
-  const lowDim = useMemo(() => [...WELLNESS_DIMS].sort((a, b) => a.score - b.score)[0]?.label, [WELLNESS_DIMS]);
+  const topDim = useMemo(() => [...WELLNESS_DIMS].filter(d => d.score !== null).sort((a, b) => (b.score ?? 0) - (a.score ?? 0))[0]?.label, [WELLNESS_DIMS]);
+  const lowDim = useMemo(() => [...WELLNESS_DIMS].filter(d => d.score !== null).sort((a, b) => (a.score ?? 0) - (b.score ?? 0))[0]?.label, [WELLNESS_DIMS]);
   const { data: aiGreeting } = trpc.wellness.getPersonalizedGreeting.useQuery(
     {
       firstName,
       primaryGoal:      profile?.primaryGoal ?? null,
       biggestChallenge: profile?.biggestChallenge ?? null,
-      overallScore,
+      overallScore: overallScore ?? undefined,
       topDimension: topDim,
       lowDimension: lowDim,
       streakDays: 0,
@@ -249,15 +219,17 @@ export default function Dashboard() {
                     <p className="section-label mb-1">Overall Wellness Score</p>
                     <div className="flex items-end gap-2">
                       <span className="text-white font-extrabold display-number" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 48, letterSpacing: "-0.04em", lineHeight: 1 }}>
-                        {overallScore}
+                        {overallScore !== null ? overallScore : "--"}
                       </span>
                       <span className="text-white/40 text-lg mb-1">/100</span>
                     </div>
                     <div className="flex items-center gap-1 mt-1">
-                      <TrendingUp size={12} color="#00C896" />
-                      <span className="text-xs font-semibold" style={{ color: "#00C896", fontFamily: "'DM Sans', sans-serif" }}>
-                        {latestCheckIn ? "Based on latest check-in" : "+4 pts this month"}
-                      </span>
+                      {overallScore !== null ? (
+                        <><TrendingUp size={12} color="#00C896" />
+                        <span className="text-xs font-semibold" style={{ color: "#00C896", fontFamily: "'DM Sans', sans-serif" }}>Based on your check-ins &amp; goals</span></>
+                      ) : (
+                        <span className="text-xs font-semibold" style={{ color: "rgba(255,255,255,0.4)", fontFamily: "'DM Sans', sans-serif" }}>Set goals &amp; check in to see your score</span>
+                      )}
                     </div>
                   </div>
 
@@ -270,60 +242,68 @@ export default function Dashboard() {
                   </div>
                 </div>
 
-                {/* Spending chart */}
-                <div className="mt-4 relative z-10">
-                  <div className="flex items-center justify-between mb-2">
-                    <p className="text-white/50 text-xs font-semibold" style={{ fontFamily: "'DM Sans', sans-serif" }}>Weekly Spending</p>
-                    <p className="text-white/80 text-xs font-bold display-number" style={{ fontFamily: "'DM Mono', monospace" }}>$2,847</p>
+                {/* Spending chart — only shown when Plaid is connected */}
+                {plaidSummary?.source === "plaid" ? (
+                  <div className="mt-4 relative z-10">
+                    <div className="flex items-center justify-between mb-2">
+                      <p className="text-white/50 text-xs font-semibold" style={{ fontFamily: "'DM Sans', sans-serif" }}>Financial Score</p>
+                      <p className="text-white/80 text-xs font-bold display-number" style={{ fontFamily: "'DM Mono', monospace" }}>{plaidSummary.score}/100</p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <div className="flex-1 h-2 rounded-full" style={{ background: "rgba(255,255,255,0.1)" }}>
+                        <div className="h-2 rounded-full" style={{ width: `${plaidSummary.score}%`, background: "linear-gradient(90deg, #10B981, #34d399)" }} />
+                      </div>
+                      <span className="text-xs font-semibold" style={{ color: "#34d399", fontFamily: "'DM Mono', monospace" }}>via Plaid</span>
+                    </div>
                   </div>
-                  <div style={{ height: 48 }}>
-                    <ResponsiveContainer width="100%" height="100%">
-                      <AreaChart data={spendingData} margin={{ top: 0, right: 0, bottom: 0, left: 0 }}>
-                        <defs>
-                          <linearGradient id="spendGrad" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="0%" stopColor="#5B5FEF" stopOpacity={0.4} />
-                            <stop offset="100%" stopColor="#5B5FEF" stopOpacity={0} />
-                          </linearGradient>
-                        </defs>
-                        <Area type="monotone" dataKey="value" stroke="#818CF8" strokeWidth={2} fill="url(#spendGrad)" dot={false} />
-                        <Tooltip
-                          contentStyle={{ background: "#1C2333", border: "none", borderRadius: 8, fontSize: 11, color: "white" }}
-                          formatter={(v: number) => [`$${v.toLocaleString()}`, ""]}
-                          labelStyle={{ display: "none" }}
-                        />
-                      </AreaChart>
-                    </ResponsiveContainer>
+                ) : (
+                  <div className="mt-4 relative z-10">
+                    <button
+                      onClick={() => setLocation("/financial")}
+                      className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl"
+                      style={{ background: "rgba(255,255,255,0.05)", border: "1px dashed rgba(255,255,255,0.15)" }}
+                    >
+                      <div className="flex items-center gap-2">
+                        <DollarSign size={14} color="#10B981" />
+                        <span className="text-xs" style={{ color: "rgba(255,255,255,0.5)", fontFamily: "'DM Sans', sans-serif" }}>Connect your bank to track spending</span>
+                      </div>
+                      <ChevronRight size={13} color="rgba(255,255,255,0.3)" />
+                    </button>
                   </div>
-                </div>
+                )}
               </div>
             </div>
 
-            {/* Quick stats row */}
-            <div className="px-5 mt-4 grid grid-cols-3 gap-3 animate-slide-up-3">
-              {[
-                { label: "Balance", value: "$24,850", change: "+2.4%", up: true, color: "#00C896" },
-                { label: "Savings", value: "$8,200", change: "+$400", up: true, color: "#5B5FEF" },
-                { label: "Spent", value: "$2,847", change: "-8%", up: false, color: "#F5A623" },
-              ].map((stat) => (
-                <div key={stat.label} className="rounded-2xl p-3" style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.06)" }}>
-                  <p className="text-white/40 text-xs mb-1" style={{ fontFamily: "'DM Sans', sans-serif" }}>{stat.label}</p>
-                  <p className="text-white font-bold display-number text-sm" style={{ fontFamily: "'DM Mono', monospace" }}>{stat.value}</p>
-                  <div className="flex items-center gap-0.5 mt-0.5">
-                    {stat.up ? <TrendingUp size={10} color={stat.color} /> : <TrendingDown size={10} color={stat.color} />}
-                    <span className="text-xs font-semibold" style={{ color: stat.color, fontFamily: "'DM Sans', sans-serif", fontSize: 10 }}>{stat.change}</span>
+            {/* Financial quick stats — only shown when Plaid is connected, otherwise CTA */}
+            {!plaidSummary?.source ? (
+              <div className="px-5 mt-4 animate-slide-up-3">
+                <button
+                  onClick={() => setLocation("/financial")}
+                  className="w-full flex items-center justify-between px-4 py-3 rounded-2xl"
+                  style={{ background: "rgba(16,185,129,0.08)", border: "1px dashed rgba(16,185,129,0.3)" }}
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="w-8 h-8 rounded-full flex items-center justify-center" style={{ background: "rgba(16,185,129,0.15)" }}>
+                      <DollarSign size={15} color="#10B981" />
+                    </div>
+                    <div className="text-left">
+                      <p className="text-xs font-semibold" style={{ color: "#10B981", fontFamily: "'DM Sans', sans-serif" }}>Connect Your Bank</p>
+                      <p className="text-xs" style={{ color: "rgba(255,255,255,0.4)", fontFamily: "'DM Sans', sans-serif" }}>Link via Plaid to track your finances</p>
+                    </div>
                   </div>
-                </div>
-              ))}
-            </div>
+                  <ChevronRight size={14} color="rgba(16,185,129,0.6)" />
+                </button>
+              </div>
+            ) : null}
 
-            {/* Wellness Dimensions — scores driven by latest check-in */}
+            {/* Wellness Dimensions — empty state for new users, real scores after goals + check-in */}
             <div className="px-5 mt-5 animate-slide-up-4">
               <div className="flex items-center justify-between mb-3">
                 <div>
                   <h2 className="text-white font-bold" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 16 }}>Wellness Dimensions</h2>
-                  {latestCheckIn && (
+                  {hasAnyData && (
                     <p className="text-xs mt-0.5" style={{ fontFamily: "'DM Sans', sans-serif", color: "rgba(255,255,255,0.35)" }}>
-                      From latest check-in
+                      Based on your goals &amp; check-ins
                     </p>
                   )}
                 </div>
@@ -331,13 +311,36 @@ export default function Dashboard() {
                   View All <ChevronRight size={12} />
                 </button>
               </div>
+              {/* Empty state — no goals or check-ins yet */}
+              {!hasAnyData ? (
+                <motion.button
+                  initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
+                  onClick={() => setLocation("/goals/new")}
+                  className="w-full flex flex-col items-center gap-3 py-6 px-4 rounded-2xl"
+                  style={{ background: "rgba(255,255,255,0.04)", border: "1px dashed rgba(255,255,255,0.15)" }}
+                >
+                  <div className="w-12 h-12 rounded-full flex items-center justify-center" style={{ background: "rgba(91,95,239,0.15)", border: "1px solid rgba(91,95,239,0.3)" }}>
+                    <Target size={22} color="#818CF8" />
+                  </div>
+                  <div className="text-center">
+                    <p className="font-semibold text-sm" style={{ color: "rgba(255,255,255,0.85)", fontFamily: "'Plus Jakarta Sans', sans-serif" }}>Begin Your Wellness Journey</p>
+                    <p className="text-xs mt-1" style={{ color: "rgba(255,255,255,0.4)", fontFamily: "'DM Sans', sans-serif", lineHeight: 1.5 }}>Set your first goal to activate your personal wellness wheels. Your scores are private and built only from your own input.</p>
+                  </div>
+                  <div className="flex items-center gap-1.5 px-4 py-2 rounded-full" style={{ background: "rgba(91,95,239,0.25)", border: "1px solid rgba(91,95,239,0.4)" }}>
+                    <Plus size={13} color="#818CF8" />
+                    <span className="text-xs font-semibold" style={{ color: "#818CF8", fontFamily: "'DM Sans', sans-serif" }}>Set Your First Goal</span>
+                  </div>
+                </motion.button>
+              ) : (
               <div className="grid grid-cols-4 gap-2">
                 {WELLNESS_DIMS.map((dim) => {
                   const Icon = dim.icon;
                   const radius = 26;
                   const circumference = 2 * Math.PI * radius;
-                  const strokeDash = (dim.score / 100) * circumference;
-                  const isLow = dim.score < 70;
+                  const hasScore = dim.score !== null;
+                  const strokeDash = hasScore ? (dim.score! / 100) * circumference : 0;
+                  const isLow = hasScore && dim.score! < 70;
+                  const dimScoreEntry = dimData?.scores?.[dim.id as keyof typeof dimData.scores];
                   return (
                     <motion.button
                       key={dim.id}
@@ -345,8 +348,8 @@ export default function Dashboard() {
                       onClick={() => setLocation(`/wellness/${dim.id}`)}
                       className="flex flex-col items-center gap-1 py-2.5 px-1 rounded-2xl relative"
                       style={{
-                        background: dim.bg,
-                        border: `1px solid ${isLow ? dim.color + "66" : dim.color + "33"}`,
+                        background: hasScore ? dim.bg : "rgba(255,255,255,0.03)",
+                        border: `1px solid ${isLow ? dim.color + "66" : hasScore ? dim.color + "33" : "rgba(255,255,255,0.08)"}`,
                       }}
                     >
                       {/* Low-score alert dot */}
@@ -356,61 +359,32 @@ export default function Dashboard() {
                       {/* Circular ring wheel */}
                       <div className="relative flex items-center justify-center" style={{ width: 60, height: 60 }}>
                         <svg width="60" height="60" viewBox="0 0 60 60" style={{ transform: "rotate(-90deg)" }}>
-                          {/* Track */}
-                          <circle cx="30" cy="30" r={radius} fill="none" stroke={`${dim.color}20`} strokeWidth="5" />
-                          {/* Progress */}
-                          <circle
-                            cx="30" cy="30" r={radius}
-                            fill="none"
-                            stroke={dim.color}
-                            strokeWidth="5"
-                            strokeLinecap="round"
-                            strokeDasharray={`${strokeDash} ${circumference}`}
-                          />
+                          <circle cx="30" cy="30" r={radius} fill="none" stroke={hasScore ? `${dim.color}20` : "rgba(255,255,255,0.06)"} strokeWidth="5" />
+                          {hasScore && (
+                            <circle cx="30" cy="30" r={radius} fill="none" stroke={dim.color} strokeWidth="5" strokeLinecap="round" strokeDasharray={`${strokeDash} ${circumference}`} />
+                          )}
                         </svg>
-                        {/* Icon in center */}
                         <div className="absolute inset-0 flex items-center justify-center">
-                          <Icon size={15} color={dim.color} />
+                          <Icon size={15} color={hasScore ? dim.color : "rgba(255,255,255,0.2)"} />
                         </div>
                       </div>
-                      {/* Percentage */}
-                      <span className="font-bold" style={{ fontFamily: "'DM Mono', monospace", fontSize: 11, color: dim.color }}>{dim.score}%</span>
-                      {/* Label */}
+                      {/* Score or dash */}
+                      <span className="font-bold" style={{ fontFamily: "'DM Mono', monospace", fontSize: 11, color: hasScore ? dim.color : "rgba(255,255,255,0.2)" }}>
+                        {hasScore ? `${dim.score}%` : "--"}
+                      </span>
                       <span className="text-white/55 text-center leading-tight" style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 8 }}>{dim.label}</span>
-                      {/* Financial source badge — via Plaid when bank is linked */}
-                      {dim.id === "financial" && plaidFinancial?.source === "plaid" && (
-                        <span
-                          className="text-center leading-none px-1 py-0.5 rounded-md"
-                          style={{
-                            fontFamily: "'DM Sans', sans-serif",
-                            fontSize: 7,
-                            background: "rgba(16,185,129,0.2)",
-                            color: "#34d399",
-                            letterSpacing: "0.02em",
-                          }}
-                        >
-                          via Plaid
-                        </span>
+                      {/* Source badges */}
+                      {dim.id === "financial" && dimScoreEntry?.source === "plaid" && (
+                        <span className="text-center leading-none px-1 py-0.5 rounded-md" style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 7, background: "rgba(16,185,129,0.2)", color: "#34d399" }}>via Plaid</span>
                       )}
-                      {/* Device source badge — only for Physical when device data is available */}
-                      {dim.id === "physical" && devicePhysical?.source && (
-                        <span
-                          className="text-center leading-none px-1 py-0.5 rounded-md"
-                          style={{
-                            fontFamily: "'DM Sans', sans-serif",
-                            fontSize: 7,
-                            background: devicePhysical.source === "oura" ? "rgba(167,139,250,0.2)" : "rgba(20,184,166,0.2)",
-                            color: devicePhysical.source === "oura" ? "#c4b5fd" : "#2dd4bf",
-                            letterSpacing: "0.02em",
-                          }}
-                        >
-                          via {devicePhysical.source === "oura" ? "Oura" : "Fitbit"}
-                        </span>
+                      {dim.id === "physical" && (dimScoreEntry?.source === "oura" || dimScoreEntry?.source === "fitbit") && (
+                        <span className="text-center leading-none px-1 py-0.5 rounded-md" style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 7, background: dimScoreEntry.source === "oura" ? "rgba(167,139,250,0.2)" : "rgba(20,184,166,0.2)", color: dimScoreEntry.source === "oura" ? "#c4b5fd" : "#2dd4bf" }}>via {dimScoreEntry.source === "oura" ? "Oura" : "Fitbit"}</span>
                       )}
                     </motion.button>
                   );
                 })}
               </div>
+              )}
             </div>
 
             {/* AI Activity Prompt Cards — dimensions below 70% */}
@@ -598,40 +572,58 @@ export default function Dashboard() {
               </motion.button>
             </div>
 
-            {/* Active Goals */}
+            {/* Active Goals — real DB data, empty state for new users */}
             <div className="px-5 mt-5 animate-slide-up-5">
               <div className="flex items-center justify-between mb-3">
                 <h2 className="text-white font-bold" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 16 }}>Active Goals</h2>
-                <button className="w-7 h-7 rounded-full flex items-center justify-center" style={{ background: "rgba(91,95,239,0.2)" }}>
+                <button className="w-7 h-7 rounded-full flex items-center justify-center" style={{ background: "rgba(91,95,239,0.2)" }} onClick={() => setLocation("/goals/new")}>
                   <Plus size={14} color="#818CF8" />
                 </button>
               </div>
-              <div className="flex flex-col gap-3">
-                {ACTIVE_GOALS.map((goal) => (
-                  <div key={goal.label} className="rounded-2xl p-4" style={{ background: cardBg, border: `1px solid ${cardBorder}` }}>
-                    <div className="flex items-center justify-between mb-2">
-                      <div className="flex items-center gap-2">
-                        <Target size={14} color={goal.color} />
-                        <span className="text-sm font-semibold" style={{ fontFamily: "'DM Sans', sans-serif", color: textPrimary }}>{goal.label}</span>
-                      </div>
-                      <span className="text-white/40 text-xs" style={{ fontFamily: "'DM Mono', monospace" }}>{goal.current} / {goal.target}</span>
-                    </div>
-                    <div className="h-1.5 rounded-full overflow-hidden" style={{ background: "rgba(255,255,255,0.08)" }}>
-                      <motion.div
-                        className="h-full rounded-full"
-                        style={{ background: `linear-gradient(90deg, ${goal.color}, ${goal.color}99)` }}
-                        initial={{ width: 0 }}
-                        animate={{ width: `${goal.progress}%` }}
-                        transition={{ duration: 1, delay: 0.3, ease: "easeOut" }}
-                      />
-                    </div>
-                    <p className="text-right text-xs mt-1 font-semibold" style={{ color: goal.color, fontFamily: "'DM Mono', monospace" }}>{goal.progress}%</p>
+              {activeGoals.length === 0 ? (
+                <button
+                  onClick={() => setLocation("/goals/new")}
+                  className="w-full flex items-center gap-3 px-4 py-3.5 rounded-2xl"
+                  style={{ background: "rgba(255,255,255,0.04)", border: "1px dashed rgba(255,255,255,0.12)" }}
+                >
+                  <div className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: "rgba(91,95,239,0.15)" }}>
+                    <Target size={15} color="#818CF8" />
                   </div>
-                ))}
-              </div>
+                  <div className="text-left">
+                    <p className="text-sm font-semibold" style={{ color: "rgba(255,255,255,0.7)", fontFamily: "'DM Sans', sans-serif" }}>No active goals yet</p>
+                    <p className="text-xs" style={{ color: "rgba(255,255,255,0.35)", fontFamily: "'DM Sans', sans-serif" }}>Tap to create your first goal</p>
+                  </div>
+                </button>
+              ) : (
+                <div className="flex flex-col gap-3">
+                  {activeGoals.map((goal: { id: number; title: string; progress: number; dimension: string }) => {
+                    const dimColor = DIM_META.find(d => d.id === goal.dimension)?.color ?? "#818CF8";
+                    return (
+                      <div key={goal.id} className="rounded-2xl p-4" style={{ background: cardBg, border: `1px solid ${cardBorder}` }}>
+                        <div className="flex items-center justify-between mb-2">
+                          <div className="flex items-center gap-2">
+                            <Target size={14} color={dimColor} />
+                            <span className="text-sm font-semibold" style={{ fontFamily: "'DM Sans', sans-serif", color: textPrimary }}>{goal.title}</span>
+                          </div>
+                          <span className="text-white/40 text-xs" style={{ fontFamily: "'DM Mono', monospace" }}>{goal.progress}%</span>
+                        </div>
+                        <div className="h-1.5 rounded-full overflow-hidden" style={{ background: "rgba(255,255,255,0.08)" }}>
+                          <motion.div
+                            className="h-full rounded-full"
+                            style={{ background: `linear-gradient(90deg, ${dimColor}, ${dimColor}99)` }}
+                            initial={{ width: 0 }}
+                            animate={{ width: `${goal.progress}%` }}
+                            transition={{ duration: 1, delay: 0.3, ease: "easeOut" }}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
 
-            {/* Recent Transactions */}
+            {/* Recent Transactions — only shown when Plaid is connected */}
             <div className="px-5 mt-5 animate-slide-up-6">
               <div className="flex items-center justify-between mb-3">
                 <h2 className="text-white font-bold" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 16 }}>Recent Transactions</h2>
@@ -639,47 +631,63 @@ export default function Dashboard() {
                   See All <ChevronRight size={12} />
                 </button>
               </div>
-              <div className="flex flex-col gap-2">
-                {RECENT_TRANSACTIONS.map((tx) => (
-                  <div key={tx.name} className="flex items-center gap-3 p-3 rounded-2xl" style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.04)" }}>
-                    <div className="w-10 h-10 rounded-xl flex items-center justify-center text-lg flex-shrink-0" style={{ background: "rgba(255,255,255,0.06)" }}>
-                      {tx.icon}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-white/80 text-sm font-semibold truncate" style={{ fontFamily: "'DM Sans', sans-serif" }}>{tx.name}</p>
-                      <p className="text-white/35 text-xs" style={{ fontFamily: "'DM Sans', sans-serif" }}>{tx.category} · {tx.time}</p>
-                    </div>
-                    <span
-                      className="font-bold display-number text-sm flex-shrink-0"
-                      style={{
-                        fontFamily: "'DM Mono', monospace",
-                        color: tx.amount > 0 ? "#00C896" : "rgba(255,255,255,0.7)",
-                      }}
-                    >
-                      {tx.amount > 0 ? "+" : ""}{tx.amount.toFixed(2)}
-                    </span>
+              {recentTransactions.length === 0 ? (
+                <button
+                  onClick={() => setLocation("/financial")}
+                  className="w-full flex items-center gap-3 px-4 py-3.5 rounded-2xl"
+                  style={{ background: "rgba(255,255,255,0.04)", border: "1px dashed rgba(255,255,255,0.12)" }}
+                >
+                  <div className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: "rgba(16,185,129,0.12)" }}>
+                    <DollarSign size={15} color="#10B981" />
                   </div>
-                ))}
-              </div>
+                  <div className="text-left">
+                    <p className="text-sm font-semibold" style={{ color: "rgba(255,255,255,0.7)", fontFamily: "'DM Sans', sans-serif" }}>No transactions yet</p>
+                    <p className="text-xs" style={{ color: "rgba(255,255,255,0.35)", fontFamily: "'DM Sans', sans-serif" }}>Connect your bank via Plaid to see spending</p>
+                  </div>
+                </button>
+              ) : (
+                <div className="flex flex-col gap-2">
+                  {recentTransactions.map((tx) => (
+                    <div key={tx.id} className="flex items-center gap-3 p-3 rounded-2xl" style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.04)" }}>
+                      <div className="w-10 h-10 rounded-xl flex items-center justify-center text-lg flex-shrink-0" style={{ background: "rgba(255,255,255,0.06)" }}>
+                        <DollarSign size={16} color={tx.amount < 0 ? "rgba(255,255,255,0.5)" : "#00C896"} />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-white/80 text-sm font-semibold truncate" style={{ fontFamily: "'DM Sans', sans-serif" }}>{tx.merchantName ?? tx.description}</p>
+                        <p className="text-white/35 text-xs" style={{ fontFamily: "'DM Sans', sans-serif" }}>{tx.customCategory ?? "Transaction"} · {new Date(tx.date).toLocaleDateString()}</p>
+                      </div>
+                      <span className="font-bold display-number text-sm flex-shrink-0" style={{ fontFamily: "'DM Mono', monospace", color: tx.amount > 0 ? "#00C896" : "rgba(255,255,255,0.7)" }}>
+                        {tx.amount > 0 ? "+" : ""}{Math.abs(tx.amount).toFixed(2)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
 
-            {/* Today's Insights */}
-            <div className="px-5 mt-5 mb-4">
-              <div className="rounded-3xl p-5 relative overflow-hidden" style={{ background: "linear-gradient(135deg, #0A2A1A 0%, #061A10 100%)", border: "1px solid rgba(0,200,150,0.2)" }}>
-                <div className="absolute -top-6 -right-6 w-24 h-24 rounded-full" style={{ background: "radial-gradient(circle, rgba(0,200,150,0.2) 0%, transparent 70%)" }} />
-                <div className="flex items-start gap-3 relative z-10">
-                  <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: "rgba(0,200,150,0.2)" }}>
-                    <Zap size={18} color="#00C896" />
-                  </div>
-                  <div>
-                    <p className="section-label mb-1" style={{ color: "#00C896" }}>AI Insight of the Day</p>
-                    <p className="text-white/80 text-sm leading-relaxed" style={{ fontFamily: "'DM Sans', sans-serif" }}>
-                      You're 80% toward your emergency fund goal. Redirecting your daily coffee budget ($6/day) would get you there in <span className="text-emerald-400 font-bold">33 days</span>.
-                    </p>
+            {/* Today's Insights — only shown when user has data */}
+            {hasAnyData && (
+              <div className="px-5 mt-5 mb-4">
+                <div className="rounded-3xl p-5 relative overflow-hidden" style={{ background: "linear-gradient(135deg, #0A2A1A 0%, #061A10 100%)", border: "1px solid rgba(0,200,150,0.2)" }}>
+                  <div className="absolute -top-6 -right-6 w-24 h-24 rounded-full" style={{ background: "radial-gradient(circle, rgba(0,200,150,0.2) 0%, transparent 70%)" }} />
+                  <div className="flex items-start gap-3 relative z-10">
+                    <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: "rgba(0,200,150,0.2)" }}>
+                      <Zap size={18} color="#00C896" />
+                    </div>
+                    <div>
+                      <p className="section-label mb-1" style={{ color: "#00C896" }}>AI Insight of the Day</p>
+                      <p className="text-white/80 text-sm leading-relaxed" style={{ fontFamily: "'DM Sans', sans-serif" }}>
+                        {aiGreeting?.greeting
+                          ? aiGreeting.greeting
+                          : activeGoals.length > 0
+                          ? `You have ${activeGoals.length} active goal${activeGoals.length > 1 ? "s" : ""}. Keep up your daily check-ins to track your progress.`
+                          : "Complete your first check-in to unlock personalized AI insights."}
+                      </p>
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
+            )}
           </div>
 
           {/* Bottom Navigation */}

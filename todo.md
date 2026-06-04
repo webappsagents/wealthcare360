@@ -372,3 +372,30 @@
 - [x] Added nudgesRouter to server/routers.ts with getNudges, getUnreadCount, markRead, markAllRead procedures.
 - [x] Added getWellnessStats procedure to wellness router (streak + totalCheckIns from check_ins table).
 - [x] 0 TypeScript errors, 18/18 tests passing.
+
+## Wellness Wheel Live Data Fix
+
+- [ ] Audit Dashboard wellness score pipeline — find all static/default score sources
+- [ ] Build getDimensionScores server procedure: compute all 8 scores from check-ins, device data, goals, and profile
+- [ ] Physical score: derive from device_data (steps, sleep, heart rate) when device connected, else from check-in physical score
+- [ ] Financial score: derive from transactions (spending ratio, savings rate) when Plaid connected, else from check-in financial score
+- [ ] All other 6 dimensions: derive from latest check-in scores (scaled 1-10 → 0-100)
+- [ ] Goals bonus: add up to +5 pts per dimension for each active goal in that dimension with progress > 50%
+- [ ] Wire Dashboard WELLNESS_DIMS to getDimensionScores — replace static fallback array
+- [ ] Overall wellness score card reflects real average of all 8 dimension scores
+- [ ] Show "No data yet — complete a check-in" empty state when user has no check-ins
+- [ ] 0 TypeScript errors, 18/18 tests passing
+
+## Wellness Wheel Empty State + Private Data Redesign
+
+- [ ] Add getDimensionScores to wellness router — returns null scores (no defaults) when user has no data
+- [ ] Remove all defaultScore hardcoded values from Dashboard DIM_META array
+- [ ] New user state: show empty rings (0% arc, greyed out) with a single CTA card: "Set your first goal to begin your wellness journey"
+- [ ] CTA card routes to /goals/new — user sets a goal for a dimension to activate that wheel
+- [ ] After goal is set but before check-in: wheel shows goal-linked ring outline with "Complete a check-in to score this dimension"
+- [ ] After first check-in: wheel shows real score derived from check-in + goals progress
+- [ ] Remove hardcoded Balance/Savings/Spent financial cards (show "Connect your bank" CTA instead)
+- [ ] Remove hardcoded Weekly Spending chart line (show empty state when no Plaid data)
+- [ ] Overall wellness score shows "--" until user has at least one check-in
+- [ ] All data is scoped to ctx.user.id — no user can see another user's goals or scores
+- [ ] 0 TypeScript errors, 18/18 tests passing

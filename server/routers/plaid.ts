@@ -332,6 +332,22 @@ export const plaidRouter = router({
       return { success: true };
     }),
 
+  // ── Get Recent Transactions ─────────────────────────────────────────────
+  getTransactions: protectedProcedure
+    .input(z.object({ limit: z.number().min(1).max(50).optional().default(20) }))
+    .query(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) return { transactions: [] };
+      const { transactions: txTable } = await import("../../drizzle/schema");
+      const rows = await db
+        .select()
+        .from(txTable)
+        .where(eq(txTable.userId, ctx.user.id))
+        .orderBy(desc(txTable.date))
+        .limit(input.limit);
+      return { transactions: rows };
+    }),
+
   // ── Financial Wellness Score ─────────────────────────────────────────────
   // Calculates a 0-100 Financial wellness score from Plaid transaction data.
   // Factors: savings rate, spending diversity, income stability, debt-to-income.
