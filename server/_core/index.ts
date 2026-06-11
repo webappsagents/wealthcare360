@@ -111,11 +111,6 @@ async function startServer() {
     });
   });
 
-  // ── Health check (used by Railway and other hosting platforms) ────────────
-  app.get("/api/health", (_req, res) => {
-    res.status(200).json({ ok: true, service: "wealthcare360", timestamp: Date.now() });
-  });
-
   // tRPC API (with per-IP rate limiter)
   app.use(
     "/api/trpc",
