@@ -15,6 +15,7 @@ import {
   ChevronRight, Sun, Moon, Star, Award, TrendingUp, Heart,
   LogOut, Edit3, Camera, Watch, Footprints, Activity, Zap,
   Check, X, Loader2, MapPin, Phone, Briefcase, Calendar,
+  Sparkles, Flame, ArrowUp,
 } from "lucide-react";
 import { useLocation } from "wouter";
 import {
@@ -477,6 +478,13 @@ export default function Profile() {
   const totalCheckIns = wellnessStatsQuery.data?.totalCheckIns ?? 0;
   const goalsMetPercent = goalsStatsQuery.data?.goalsMetPercent ?? 0;
 
+  // ── AI Profile Insights ──
+  const insightsQuery = trpc.insights.getProfileInsights.useQuery(
+    undefined,
+    { staleTime: 1000 * 60 * 60 * 6, retry: false } // cache 6 hours — AI call
+  );
+  const insights = insightsQuery.data;
+
   const WELLNESS_DIMS = [
     { label: "Physical",      key: "physical",      color: "#3B82F6" },
     { label: "Financial",     key: "financial",      color: "#10B981" },
@@ -630,6 +638,120 @@ export default function Profile() {
             );
           })}
         </div>
+
+        {/* Profile Insights Card */}
+        {insights && (
+          <div
+            className="rounded-3xl p-4 mb-5 relative overflow-hidden"
+            style={{
+              background: isDark
+                ? "linear-gradient(135deg, rgba(91,95,239,0.14) 0%, rgba(167,139,250,0.08) 100%)"
+                : "linear-gradient(135deg, rgba(91,95,239,0.10) 0%, rgba(167,139,250,0.06) 100%)",
+              border: isDark ? "1px solid rgba(91,95,239,0.25)" : "1px solid rgba(91,95,239,0.2)",
+            }}
+          >
+            {/* Ambient glow */}
+            <div
+              className="absolute -top-6 -right-6 w-24 h-24 rounded-full pointer-events-none"
+              style={{ background: "radial-gradient(circle, rgba(91,95,239,0.2) 0%, transparent 70%)" }}
+            />
+
+            {/* Header */}
+            <div className="flex items-center gap-2 mb-3 relative z-10">
+              <div
+                className="w-7 h-7 rounded-xl flex items-center justify-center"
+                style={{ background: "rgba(91,95,239,0.2)", border: "1px solid rgba(91,95,239,0.35)" }}
+              >
+                <Sparkles size={13} color="#818CF8" />
+              </div>
+              <p style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 13, fontWeight: 700, color: tp }}>Your Wellness Insights</p>
+            </div>
+
+            {/* Personality label chip */}
+            <div className="flex items-start gap-3 mb-4 relative z-10">
+              <div className="flex-1">
+                <div
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full mb-1.5"
+                  style={{ background: "rgba(91,95,239,0.18)", border: "1px solid rgba(91,95,239,0.3)" }}
+                >
+                  <Sparkles size={11} color="#818CF8" />
+                  <span style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 12, fontWeight: 700, color: "#818CF8" }}>
+                    {insights.personalityLabel}
+                  </span>
+                </div>
+                <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 11.5, color: ts, lineHeight: 1.5 }}>
+                  {insights.personalityDesc}
+                </p>
+              </div>
+            </div>
+
+            {/* Stat pills row */}
+            <div className="grid grid-cols-2 gap-2 relative z-10">
+              {/* Streak */}
+              <div
+                className="rounded-2xl p-3 flex items-center gap-2"
+                style={{ background: isDark ? "rgba(245,158,11,0.1)" : "rgba(245,158,11,0.08)", border: "1px solid rgba(245,158,11,0.2)" }}
+              >
+                <Flame size={16} color="#F59E0B" />
+                <div>
+                  <p style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 15, fontWeight: 700, color: tp, lineHeight: 1 }}>
+                    {insights.streak > 0 ? `${insights.streak}d` : "0d"}
+                  </p>
+                  <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 9.5, color: ts }}>Check-in streak</p>
+                </div>
+              </div>
+
+              {/* Days as member */}
+              <div
+                className="rounded-2xl p-3 flex items-center gap-2"
+                style={{ background: isDark ? "rgba(16,185,129,0.1)" : "rgba(16,185,129,0.08)", border: "1px solid rgba(16,185,129,0.2)" }}
+              >
+                <Star size={16} color="#10B981" />
+                <div>
+                  <p style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 15, fontWeight: 700, color: tp, lineHeight: 1 }}>
+                    {insights.daysAsMember}d
+                  </p>
+                  <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 9.5, color: ts }}>Days as member</p>
+                </div>
+              </div>
+
+              {/* Most improved */}
+              {insights.mostImprovedDim && (
+                <div
+                  className="rounded-2xl p-3 flex items-center gap-2"
+                  style={{
+                    background: `${insights.mostImprovedColor}14`,
+                    border: `1px solid ${insights.mostImprovedColor}30`,
+                  }}
+                >
+                  <ArrowUp size={16} color={insights.mostImprovedColor ?? "#818CF8"} />
+                  <div>
+                    <p style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 15, fontWeight: 700, color: tp, lineHeight: 1 }}>
+                      +{insights.mostImprovedDelta}%
+                    </p>
+                    <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 9.5, color: ts }}>
+                      {insights.mostImprovedDim} (7d)
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {/* Goals completed */}
+              <div
+                className="rounded-2xl p-3 flex items-center gap-2"
+                style={{ background: isDark ? "rgba(139,92,246,0.1)" : "rgba(139,92,246,0.08)", border: "1px solid rgba(139,92,246,0.2)" }}
+              >
+                <Award size={16} color="#8B5CF6" />
+                <div>
+                  <p style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 15, fontWeight: 700, color: tp, lineHeight: 1 }}>
+                    {insights.completedGoals}/{insights.totalGoals}
+                  </p>
+                  <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 9.5, color: ts }}>Goals completed</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Device data section */}
         <DeviceDataSection />

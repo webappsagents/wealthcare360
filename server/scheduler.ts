@@ -12,8 +12,8 @@
 
 import cron from "node-cron";
 import { getDb } from "./db";
-import { deviceConnections, deviceData, checkIns, users, userProfiles, smartNudges } from "../drizzle/schema";
-import { eq, and, gte, desc, sql } from "drizzle-orm";
+import { deviceConnections, deviceData, checkIns, users, userProfiles, smartNudges, transactions } from "../drizzle/schema";
+import { eq, and, gte, desc, sql, lt, lte } from "drizzle-orm";
 import { notifyOwner } from "./_core/notification";
 import { invokeLLM } from "./_core/llm";
 
@@ -420,6 +420,229 @@ async function runSmartNudges(): Promise<void> {
   console.log(`[Scheduler] Smart nudges complete — ${nudgesGenerated} nudge(s) generated.`);
 }
 
+// ─── Physical Score Drop Detector ────────────────────────────────────────────
+// Compares a user's physical score from the last 3 check-ins vs the prior 3.
+// If the average drops by 2+ points (20+ percentage points), generates a nudge.
+
+async function runPhysicalScoreDropDetector(): Promise<void> {
+  console.log("[Scheduler] Running physical score drop detector…");
+  const db = await getDb();
+  if (!db) {
+    console.error("[Scheduler] Database unavailable — skipping physical score drop detector.");
+    return;
+  }
+
+  const allUsers = await db.select({ id: users.id, name: users.name }).from(users);
+  let nudgesGenerated = 0;
+
+  for (const user of allUsers) {
+    try {
+      // Fetch last 6 check-ins ordered newest first
+      const recent = await db
+        .select({ physical: checkIns.physical, date: checkIns.date })
+        .from(checkIns)
+        .where(eq(checkIns.clientId, user.id))
+        .orderBy(desc(checkIns.createdAt))
+        .limit(6);
+
+      if (recent.length < 4) continue; // Not enough data
+
+      const last3  = recent.slice(0, 3).map(c => c.physical ?? 5);
+      const prior3 = recent.slice(3, 6).map(c => c.physical ?? 5);
+
+      const avgLast  = last3.reduce((a, b) => a + b, 0)  / last3.length;
+      const avgPrior = prior3.reduce((a, b) => a + b, 0) / prior3.length;
+      const drop = avgPrior - avgLast;
+
+      if (drop < 2) continue; // Drop threshold: 2 points on 1-10 scale
+
+      // Check if we already sent a physical drop nudge in the last 3 days
+      const threeDaysAgo = new Date();
+      threeDaysAgo.setDate(threeDaysAgo.getDate() - 3);
+      const existing = await db
+        .select({ id: smartNudges.id })
+        .from(smartNudges)
+        .where(and(
+          eq(smartNudges.userId, user.id),
+          eq(smartNudges.type, "score_drop"),
+          gte(smartNudges.triggeredAt, threeDaysAgo),
+        ))
+        .limit(1);
+
+      if (existing.length > 0) continue; // Already nudged recently
+
+      const [profile] = await db
+        .select({ displayName: userProfiles.displayName })
+        .from(userProfiles)
+        .where(eq(userProfiles.userId, user.id))
+        .limit(1);
+
+      const firstName = profile?.displayName?.split(" ")[0] ?? user.name?.split(" ")[0] ?? "there";
+
+      let message = `${firstName}, your physical wellness has dipped recently — a short walk or extra sleep tonight can help turn it around.`;
+
+      try {
+        const response = await invokeLLM({
+          messages: [
+            {
+              role: "system",
+              content:
+                "You are a caring wellness coach for WealthCare 360. " +
+                "Write a short, warm nudge (max 22 words) for a user whose physical wellness score has dropped. " +
+                "Suggest one specific, gentle action. Return plain text only.",
+            },
+            {
+              role: "user",
+              content: `Write a nudge for ${firstName}. Their physical score dropped by ${drop.toFixed(1)} points (scale 1-10) over their last 6 check-ins.`,
+            },
+          ],
+        });
+        const raw = response.choices?.[0]?.message?.content;
+        const text = typeof raw === "string"
+          ? raw.trim()
+          : Array.isArray(raw)
+            ? raw.map((p: { type: string; text?: string }) => p.type === "text" ? p.text ?? "" : "").join("").trim()
+            : "";
+        if (text) message = text;
+      } catch { /* use fallback */ }
+
+      await db.insert(smartNudges).values({
+        userId: user.id,
+        type: "score_drop",
+        message,
+        actionLabel: "Log Check-In",
+        actionRoute: "/wellness",
+        triggeredAt: new Date(),
+      });
+
+      nudgesGenerated++;
+    } catch (err) {
+      console.warn(`[Scheduler] Physical score drop check failed for user ${user.id}:`, err instanceof Error ? err.message : err);
+    }
+  }
+
+  console.log(`[Scheduler] Physical score drop detector complete — ${nudgesGenerated} nudge(s) generated.`);
+}
+
+// ─── Spending Spike Detector ──────────────────────────────────────────────────
+// Compares this week's total spending vs last week's.
+// If this week is 30%+ higher, generates a spending-spike nudge.
+
+async function runSpendingSpike(): Promise<void> {
+  console.log("[Scheduler] Running spending spike detector…");
+  const db = await getDb();
+  if (!db) {
+    console.error("[Scheduler] Database unavailable — skipping spending spike detector.");
+    return;
+  }
+
+  const thisWeekStart  = daysAgoStr(7);
+  const lastWeekStart  = daysAgoStr(14);
+  const lastWeekEnd    = daysAgoStr(8); // exclusive end for last week
+
+  const allUsers = await db.select({ id: users.id, name: users.name }).from(users);
+  let nudgesGenerated = 0;
+
+  for (const user of allUsers) {
+    try {
+      // Sum positive amounts (debits) for this week
+      const thisWeekRows = await db
+        .select({ amount: transactions.amount })
+        .from(transactions)
+        .where(and(
+          eq(transactions.userId, user.id),
+          gte(transactions.date, thisWeekStart),
+          eq(transactions.pending, false),
+        ));
+
+      // Sum positive amounts (debits) for last week
+      const lastWeekRows = await db
+        .select({ amount: transactions.amount })
+        .from(transactions)
+        .where(and(
+          eq(transactions.userId, user.id),
+          gte(transactions.date, lastWeekStart),
+          lte(transactions.date, lastWeekEnd),
+          eq(transactions.pending, false),
+        ));
+
+      const thisWeekTotal = thisWeekRows.filter(r => r.amount > 0).reduce((s, r) => s + r.amount, 0);
+      const lastWeekTotal = lastWeekRows.filter(r => r.amount > 0).reduce((s, r) => s + r.amount, 0);
+
+      if (lastWeekTotal < 10) continue; // Not enough baseline spending
+
+      const spikeRatio = thisWeekTotal / lastWeekTotal;
+      if (spikeRatio < 1.3) continue; // Less than 30% increase — no spike
+
+      // Check if we already sent a spending spike nudge in the last 7 days
+      const sevenDaysAgo = new Date();
+      sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+      const existing = await db
+        .select({ id: smartNudges.id })
+        .from(smartNudges)
+        .where(and(
+          eq(smartNudges.userId, user.id),
+          eq(smartNudges.type, "spending_spike"),
+          gte(smartNudges.triggeredAt, sevenDaysAgo),
+        ))
+        .limit(1);
+
+      if (existing.length > 0) continue;
+
+      const [profile] = await db
+        .select({ displayName: userProfiles.displayName, primaryGoal: userProfiles.primaryGoal })
+        .from(userProfiles)
+        .where(eq(userProfiles.userId, user.id))
+        .limit(1);
+
+      const firstName = profile?.displayName?.split(" ")[0] ?? user.name?.split(" ")[0] ?? "there";
+      const pctIncrease = Math.round((spikeRatio - 1) * 100);
+
+      let message = `${firstName}, your spending is up ${pctIncrease}% this week vs last week. A quick budget review could help you stay on track.`;
+
+      try {
+        const response = await invokeLLM({
+          messages: [
+            {
+              role: "system",
+              content:
+                "You are a supportive financial wellness coach for WealthCare 360. " +
+                "Write a short, non-judgmental nudge (max 22 words) for a user whose spending spiked this week. " +
+                "Suggest one specific, positive action. Return plain text only.",
+            },
+            {
+              role: "user",
+              content: `Write a nudge for ${firstName}. Their spending is up ${pctIncrease}% this week ($${thisWeekTotal.toFixed(0)} vs $${lastWeekTotal.toFixed(0)} last week).${profile?.primaryGoal ? ` Their primary goal is: ${profile.primaryGoal}.` : ""}`,
+            },
+          ],
+        });
+        const raw = response.choices?.[0]?.message?.content;
+        const text = typeof raw === "string"
+          ? raw.trim()
+          : Array.isArray(raw)
+            ? raw.map((p: { type: string; text?: string }) => p.type === "text" ? p.text ?? "" : "").join("").trim()
+            : "";
+        if (text) message = text;
+      } catch { /* use fallback */ }
+
+      await db.insert(smartNudges).values({
+        userId: user.id,
+        type: "spending_spike",
+        message,
+        actionLabel: "Review Spending",
+        actionRoute: "/financial",
+        triggeredAt: new Date(),
+      });
+
+      nudgesGenerated++;
+    } catch (err) {
+      console.warn(`[Scheduler] Spending spike check failed for user ${user.id}:`, err instanceof Error ? err.message : err);
+    }
+  }
+
+  console.log(`[Scheduler] Spending spike detector complete — ${nudgesGenerated} nudge(s) generated.`);
+}
+
 // ─── Scheduler registration ───────────────────────────────────────────────────
 
 export function startScheduler() {
@@ -444,7 +667,23 @@ export function startScheduler() {
     });
   }, { timezone: "UTC" });
 
+  // Physical score drop detector at 10:00 UTC (after morning check-ins)
+  cron.schedule("0 0 10 * * *", () => {
+    runPhysicalScoreDropDetector().catch(err => {
+      console.error("[Scheduler] Unhandled error in physical score drop detector:", err);
+    });
+  }, { timezone: "UTC" });
+
+  // Spending spike detector at 18:00 UTC (evening financial review)
+  cron.schedule("0 0 18 * * *", () => {
+    runSpendingSpike().catch(err => {
+      console.error("[Scheduler] Unhandled error in spending spike detector:", err);
+    });
+  }, { timezone: "UTC" });
+
   console.log("[Scheduler] Daily device sync scheduled at 06:00 UTC");
   console.log("[Scheduler] Smart nudges scheduled at 09:00 UTC");
   console.log("[Scheduler] Daily check-in reminder scheduled at 20:00 UTC");
+  console.log("[Scheduler] Physical score drop detector scheduled at 10:00 UTC");
+  console.log("[Scheduler] Spending spike detector scheduled at 18:00 UTC");
 }

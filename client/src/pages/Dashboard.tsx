@@ -12,7 +12,7 @@ import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip as RechartTooltip
 import {
   Bell, Search, TrendingUp, TrendingDown, Zap, Heart,
   Target, Activity, Users, BookOpen, Briefcase,
-  Leaf, ChevronRight, Plus, Home, PieChart, User, Sparkles, DollarSign, UserCheck, Video, CheckCircle2
+  Leaf, ChevronRight, Plus, Home, PieChart, User, Sparkles, DollarSign, UserCheck, Video, CheckCircle2, BarChart2
 } from "lucide-react";
 import { AreaChart, Area, ResponsiveContainer, Tooltip } from "recharts";
 import { useTimeTheme } from "@/contexts/TimeThemeContext";
@@ -693,11 +693,11 @@ export default function Dashboard() {
           {/* Bottom Navigation */}
           <div className="bottom-nav absolute bottom-0 left-0 right-0 flex items-center justify-around px-4 py-3">
             {[
-              { id: "home", icon: Home, label: "Home", route: "/dashboard" },
-              { id: "financial", icon: PieChart, label: "Finance", route: "/financial" },
-              { id: "add", icon: Plus, label: "", route: null },
-              { id: "wellness", icon: Activity, label: "Wellness", route: "/wellness" },
-              { id: "profile", icon: User, label: "Profile", route: null },
+              { id: "home",      icon: Home,     label: "Home",    route: "/dashboard" },
+              { id: "wellness",  icon: Activity, label: "Wellness", route: "/wellness" },
+              { id: "add",       icon: Plus,     label: "",        route: null },
+              { id: "trends",    icon: BarChart2, label: "Trends",  route: "/trends" },
+              { id: "profile",   icon: User,     label: "Profile", route: "/profile" },
             ].map((tab) => {
               const Icon = tab.icon;
               const isAdd = tab.id === "add";
