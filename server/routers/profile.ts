@@ -37,6 +37,7 @@ const updateProfileInput = z.object({
   biggestChallenge: z.string().max(120).optional().nullable(),
   wantsBank: z.boolean().optional(),
   wantsFitness: z.boolean().optional(),
+  incomeRange: z.string().max(32).optional().nullable(),
 });
 
 export const profileRouter = router({
@@ -98,6 +99,7 @@ export const profileRouter = router({
       biggestChallenge: profile.biggestChallenge ?? null,
       wantsBank: profile.wantsBank ?? false,
       wantsFitness: profile.wantsFitness ?? false,
+      incomeRange: profile.incomeRange ?? null,
       createdAt: profile.createdAt,
       updatedAt: profile.updatedAt,
     };
@@ -167,6 +169,7 @@ export const profileRouter = router({
         biggestChallenge: updated.biggestChallenge ?? null,
         wantsBank: updated.wantsBank ?? false,
         wantsFitness: updated.wantsFitness ?? false,
+        incomeRange: updated.incomeRange ?? null,
         updatedAt: updated.updatedAt,
       };
     }),

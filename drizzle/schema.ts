@@ -55,6 +55,7 @@ export const userProfiles = mysqlTable("user_profiles", {
   biggestChallenge: varchar("biggestChallenge", { length: 120 }), // e.g. "Managing stress"
   wantsBank: boolean("wantsBank").default(false),              // wants to connect bank account
   wantsFitness: boolean("wantsFitness").default(false),        // wants to connect fitness device
+  incomeRange: varchar("incomeRange", { length: 32 }),          // e.g. "50000-75000" or "under_30000"
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });

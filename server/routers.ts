@@ -12,6 +12,7 @@ import { profileRouter } from "./routers/profile";
 import { goalsRouter } from "./routers/goals";
 import { nudgesRouter } from "./routers/nudges";
 import { insightsRouter } from "./routers/insights";
+import { adminRouter } from "./routers/admin";
 
 export const appRouter = router({
     // if you need to use socket.io, read and register route in server/_core/index.ts, all api should start with '/api/' so that the gateway can route correctly
@@ -37,6 +38,7 @@ export const appRouter = router({
   goals: goalsRouter,
   nudges: nudgesRouter,
   insights: insightsRouter,
+  admin: adminRouter,
 });
 
 export type AppRouter = typeof appRouter;

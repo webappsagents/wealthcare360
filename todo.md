@@ -424,3 +424,13 @@
 - [x] Add wealthcare360.live and www.wealthcare360.live to Vite allowedHosts
 - [x] Update Transactions empty state — removed Plaid reference, clarified demo button as "Load Sample Data (Demo)"
 - [x] Build CSV transaction import — POST /api/transactions/import-csv (multer + csv-parse) + Upload button in Transactions header + Import CSV button in empty state
+
+## Profile + Admin Financial Data (MVP)
+- [x] Add incomeRange field to userProfiles schema
+- [x] Update profile router to accept and return incomeRange
+- [x] Wire Sign Up income range dropdown to save to DB
+- [x] Build /admin/users page — list all users with search
+- [x] Build admin CSV upload per user — assign transactions to any user
+- [x] Build one-click demo dataset — apply pre-built CSV to any user
+- [x] Register /admin/users route in App.tsx
+- [x] Add admin nav link for Users panel

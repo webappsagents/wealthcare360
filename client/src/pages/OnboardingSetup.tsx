@@ -77,12 +77,13 @@ export default function OnboardingSetup() {
     if (draft.wantsFitness !== undefined) setWantsFitness(draft.wantsFitness);
     // Clear draft so it doesn't re-apply on future visits
     clearSignupDraft();
-    // Also immediately persist the display name, phone, and birthday from the signup form
-    if (draft.displayName || draft.phone || draft.birthday) {
+    // Also immediately persist the display name, phone, birthday, and income range from the signup form
+    if (draft.displayName || draft.phone || draft.birthday || draft.incomeRange) {
       updateProfile.mutate({
         displayName: draft.displayName || undefined,
         phone: draft.phone || undefined,
         birthday: draft.birthday || undefined,
+        incomeRange: draft.incomeRange || undefined,
       });
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps

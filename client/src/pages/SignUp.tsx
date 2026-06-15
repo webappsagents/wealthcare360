@@ -52,6 +52,7 @@ export default function SignUp() {
   const [showConfirm, setShowConfirm] = useState(false);
   const [selectedGoals, setSelectedGoals] = useState<string[]>([]);
   const [selectedBank, setSelectedBank] = useState<string | null>(null);
+  const [incomeRange, setIncomeRange] = useState("");
 
   const [form, setForm] = useState({
     firstName: "", lastName: "", email: "",
@@ -72,6 +73,7 @@ export default function SignUp() {
         primaryGoal: selectedGoals[0] || undefined,
         wantsBank: !!selectedBank,
         wantsFitness: selectedGoals.includes("health"),
+        incomeRange: incomeRange || undefined,
       });
       // Redirect to real Manus OAuth — returnPath sends user to onboarding-setup after auth
       window.location.href = getLoginUrl("/onboarding-setup");
@@ -169,7 +171,7 @@ export default function SignUp() {
                     strength={passwordStrength()} strengthLabel={strengthLabel} strengthColor={strengthColor}
                   />
                 )}
-                {step === 3 && <StepProfile form={form} setForm={setForm} selectedGoals={selectedGoals} toggleGoal={toggleGoal} />}
+                {step === 3 && <StepProfile form={form} setForm={setForm} selectedGoals={selectedGoals} toggleGoal={toggleGoal} incomeRange={incomeRange} setIncomeRange={setIncomeRange} />}
                 {step === 4 && <StepBank selectedBank={selectedBank} setSelectedBank={setSelectedBank} />}
               </motion.div>
             </AnimatePresence>
@@ -378,7 +380,7 @@ function StepPassword({ form, setForm, showPassword, setShowPassword, showConfir
 }
 
 /* ── Step 3: Profile ─────────────────────────────────────────────────── */
-function StepProfile({ form, setForm, selectedGoals, toggleGoal }: any) {
+function StepProfile({ form, setForm, selectedGoals, toggleGoal, incomeRange, setIncomeRange }: any) {
   return (
     <div className="flex flex-col gap-5 pt-2">
       <div className="flex flex-col gap-1.5">
@@ -419,13 +421,18 @@ function StepProfile({ form, setForm, selectedGoals, toggleGoal }: any) {
         <label className="text-white/50 text-xs font-semibold uppercase tracking-wider" style={{ fontFamily: "'DM Sans', sans-serif" }}>
           Annual Income Range <span className="text-white/25 normal-case">(optional)</span>
         </label>
-        <select className="input-dark" style={{ appearance: "none" }}>
+        <select
+          className="input-dark"
+          style={{ appearance: "none" }}
+          value={incomeRange}
+          onChange={(e) => setIncomeRange(e.target.value)}
+        >
           <option value="" style={{ background: "#111827" }}>Select range</option>
-          <option style={{ background: "#111827" }}>Under $30,000</option>
-          <option style={{ background: "#111827" }}>$30,000 – $60,000</option>
-          <option style={{ background: "#111827" }}>$60,000 – $100,000</option>
-          <option style={{ background: "#111827" }}>$100,000 – $200,000</option>
-          <option style={{ background: "#111827" }}>$200,000+</option>
+          <option value="under_30000" style={{ background: "#111827" }}>Under $30,000</option>
+          <option value="30000_60000" style={{ background: "#111827" }}>$30,000 – $60,000</option>
+          <option value="60000_100000" style={{ background: "#111827" }}>$60,000 – $100,000</option>
+          <option value="100000_200000" style={{ background: "#111827" }}>$100,000 – $200,000</option>
+          <option value="200000_plus" style={{ background: "#111827" }}>$200,000+</option>
         </select>
       </div>
     </div>

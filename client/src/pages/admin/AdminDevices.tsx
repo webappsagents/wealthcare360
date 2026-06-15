@@ -310,14 +310,25 @@ export default function AdminDevices() {
           <ArrowLeft size={14} />
           Dashboard
         </button>
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-500/30 to-purple-500/30 border border-violet-500/30 flex items-center justify-center">
-            <Watch size={18} className="text-violet-400" />
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-500/30 to-purple-500/30 border border-violet-500/30 flex items-center justify-center">
+              <Watch size={18} className="text-violet-400" />
+            </div>
+            <div>
+              <h1 className="text-xl font-bold text-white">Device Connections</h1>
+              <p className="text-xs text-white/40">Admin support panel — all user wearables</p>
+            </div>
           </div>
-          <div>
-            <h1 className="text-xl font-bold text-white">Device Connections</h1>
-            <p className="text-xs text-white/40">Admin support panel — all user wearables</p>
-          </div>
+          <Button
+            size="sm"
+            variant="outline"
+            className="text-xs gap-1.5 border-white/10 text-white/60 hover:text-white"
+            onClick={() => navigate("/admin/users")}
+          >
+            <Users size={13} />
+            Users
+          </Button>
         </div>
       </motion.div>
 

@@ -7,6 +7,7 @@ export type SignupDraft = {
   primaryGoal?: string;
   wantsBank?: boolean;
   wantsFitness?: boolean;
+  incomeRange?: string;
 };
 
 const SIGNUP_DRAFT_KEY = "wc360_signup_draft";
