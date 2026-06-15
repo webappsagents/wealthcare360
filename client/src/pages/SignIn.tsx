@@ -6,7 +6,6 @@ import { useState } from "react";
 import { useLocation } from "wouter";
 import { motion } from "framer-motion";
 import { Eye, EyeOff, ChevronLeft, Fingerprint } from "lucide-react";
-import { getLoginUrl } from "@/const";
 
 const LOGO_URL = "https://d2xsxph8kpxj0f.cloudfront.net/310519663371093544/kc2fNgVHt3C36CX4a6MXzp/WealthCare-Logoofficial_e83533c9.png";
 const SPLASH_BG = "https://d2xsxph8kpxj0f.cloudfront.net/310519663371093544/kc2fNgVHt3C36CX4a6MXzp/splash-screen-VVHYBPdMV47QGQ2wsSk6vg.webp";
@@ -18,9 +17,36 @@ export default function SignIn() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
 
-  const handleSignIn = () => {
-    // Redirect to real Manus OAuth — the only supported auth method
-    window.location.href = getLoginUrl("/dashboard");
+  const [error, setError] = useState<string | null>(null);
+
+  const handleSignIn = async () => {
+    if (!email.trim() || !password.trim()) {
+      setError("Please enter your email and password.");
+      return;
+    }
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ email: email.trim(), password }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || "Sign in failed. Please try again.");
+        return;
+      }
+      // Read returnTo from query string if present
+      const params = new URLSearchParams(window.location.search);
+      const returnTo = params.get("returnTo") || "/dashboard";
+      window.location.href = returnTo;
+    } catch {
+      setError("Network error. Please check your connection.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleGoogleSignIn = () => {
@@ -115,6 +141,11 @@ export default function SignIn() {
 
             {/* CTA */}
             <div className="flex flex-col gap-3 animate-slide-up-3">
+              {error && (
+                <div className="px-4 py-3 rounded-xl text-sm text-red-300 text-center" style={{ background: "rgba(239,68,68,0.12)", border: "1px solid rgba(239,68,68,0.2)" }}>
+                  {error}
+                </div>
+              )}
               <motion.button
                 className="w-full py-4 rounded-2xl font-bold text-base text-white relative overflow-hidden"
                 style={{

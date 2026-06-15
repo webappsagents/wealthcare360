@@ -7,7 +7,7 @@ import { useState } from "react";
 import { useLocation } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
 import { Eye, EyeOff, ChevronLeft, Check, Shield, Zap, Heart } from "lucide-react";
-import { getLoginUrl, saveSignupDraft } from "@/const";
+import { saveSignupDraft } from "@/const";
 
 const LOGO_URL = "https://d2xsxph8kpxj0f.cloudfront.net/310519663371093544/kc2fNgVHt3C36CX4a6MXzp/WealthCare-Logoofficial_e83533c9.png";
 
@@ -53,6 +53,8 @@ export default function SignUp() {
   const [selectedGoals, setSelectedGoals] = useState<string[]>([]);
   const [selectedBank, setSelectedBank] = useState<string | null>(null);
   const [incomeRange, setIncomeRange] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   const [form, setForm] = useState({
     firstName: "", lastName: "", email: "",
@@ -60,14 +62,38 @@ export default function SignUp() {
     dob: "", phone: "",
   });
 
-  const goNext = () => {
+  const goNext = async () => {
     if (step < 4) {
       setDirection(1);
       setStep((s) => (s + 1) as Step);
-    } else {
-      // Save the signup draft to sessionStorage so it survives the OAuth redirect
+      return;
+    }
+    // Final step — call native register endpoint
+    setSubmitting(true);
+    setSubmitError(null);
+    try {
+      const name = [form.firstName, form.lastName].filter(Boolean).join(" ").trim();
+      const res = await fetch("/api/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          email: form.email.trim().toLowerCase(),
+          password: form.password,
+          name: name || undefined,
+          phone: form.phone || undefined,
+          birthday: form.dob || undefined,
+          incomeRange: incomeRange || undefined,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setSubmitError(data.error || "Registration failed. Please try again.");
+        return;
+      }
+      // Save draft for onboarding wizard to pick up
       saveSignupDraft({
-        displayName: [form.firstName, form.lastName].filter(Boolean).join(" ").trim() || undefined,
+        displayName: name || undefined,
         phone: form.phone || undefined,
         birthday: form.dob || undefined,
         primaryGoal: selectedGoals[0] || undefined,
@@ -75,8 +101,11 @@ export default function SignUp() {
         wantsFitness: selectedGoals.includes("health"),
         incomeRange: incomeRange || undefined,
       });
-      // Redirect to real Manus OAuth — returnPath sends user to onboarding-setup after auth
-      window.location.href = getLoginUrl("/onboarding-setup");
+      window.location.href = "/onboarding-setup";
+    } catch {
+      setSubmitError("Network error. Please check your connection.");
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -179,18 +208,29 @@ export default function SignUp() {
 
           {/* CTA */}
           <div className="px-8 pb-10 pt-4 flex-shrink-0">
+            {submitError && (
+              <div className="px-4 py-3 rounded-xl text-sm text-red-300 text-center mb-1" style={{ background: "rgba(239,68,68,0.12)", border: "1px solid rgba(239,68,68,0.2)" }}>
+                {submitError}
+              </div>
+            )}
             <motion.button
               className="w-full py-4 rounded-2xl font-bold text-base text-white"
               style={{
                 fontFamily: "'Plus Jakarta Sans', sans-serif",
-                background: "linear-gradient(135deg, #5B5FEF, #818CF8)",
+                background: submitting ? "rgba(91,95,239,0.5)" : "linear-gradient(135deg, #5B5FEF, #818CF8)",
                 boxShadow: "0 8px 32px rgba(91,95,239,0.4)",
                 fontSize: 16,
               }}
               onClick={goNext}
               whileTap={{ scale: 0.97 }}
+              disabled={submitting}
             >
-              {step === 4 ? "Launch My Dashboard" : "Continue"}
+              {submitting ? (
+                <div className="flex items-center justify-center gap-2">
+                  <div className="w-4 h-4 rounded-full border-2 border-white/30 border-t-white animate-spin" />
+                  Creating account...
+                </div>
+              ) : step === 4 ? "Launch My Dashboard" : "Continue"}
             </motion.button>
             {step === 1 && (
               <p className="text-center text-white/35 text-xs mt-4" style={{ fontFamily: "'DM Sans', sans-serif" }}>

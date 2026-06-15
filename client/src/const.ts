@@ -34,20 +34,9 @@ export const clearSignupDraft = () => {
   } catch {}
 };
 
-// Generate login URL at runtime so redirect URI reflects the current origin.
+// Returns the native sign-in page path.
+// returnPath is preserved as a query param so the sign-in page can redirect after login.
 export const getLoginUrl = (returnPath?: string) => {
-  const oauthPortalUrl = import.meta.env.VITE_OAUTH_PORTAL_URL;
-  const appId = import.meta.env.VITE_APP_ID;
-  const redirectUri = `${window.location.origin}/api/oauth/callback`;
-  // Encode both redirectUri and optional returnPath into state
-  const statePayload = JSON.stringify({ redirectUri, returnPath: returnPath ?? "/" });
-  const state = btoa(statePayload);
-
-  const url = new URL(`${oauthPortalUrl}/app-auth`);
-  url.searchParams.set("appId", appId);
-  url.searchParams.set("redirectUri", redirectUri);
-  url.searchParams.set("state", state);
-  url.searchParams.set("type", "signIn");
-
-  return url.toString();
+  const path = returnPath ? `/signin?returnTo=${encodeURIComponent(returnPath)}` : "/signin";
+  return path;
 };

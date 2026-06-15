@@ -12,6 +12,7 @@ import { registerSocialAuthRoutes } from "../socialAuth";
 import { registerFitbitWebhook } from "../fitbit";
 import { registerHeartbeatRoutes } from "../heartbeat";
 import { registerCsvImportRoute } from "../csvImport";
+import { registerNativeAuthRoutes } from "../nativeAuth";
 import { startScheduler } from "../scheduler";
 import { applySecurityMiddleware, trpcLimiter, authLimiter } from "./security";
 
@@ -61,6 +62,8 @@ async function startServer() {
   registerHeartbeatRoutes(app);
   // CSV transaction import endpoint
   registerCsvImportRoute(app);
+  // Native email/password auth (register, login, logout, me)
+  registerNativeAuthRoutes(app);
   // Start in-process cron scheduler (daily device sync at 06:00 UTC)
   startScheduler();
   // ── Android App Links verification ─────────────────────────────────────────

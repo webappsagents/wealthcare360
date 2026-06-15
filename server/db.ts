@@ -131,4 +131,17 @@ export async function seedProfileOnFirstLogin(
   }
 }
 
+export async function getUserByEmail(email: string) {
+  const db = await getDb();
+  if (!db) return undefined;
+  const result = await db.select().from(users).where(eq(users.email, email)).limit(1);
+  return result.length > 0 ? result[0] : undefined;
+}
+
+export async function setPasswordHash(openId: string, hash: string): Promise<void> {
+  const db = await getDb();
+  if (!db) return;
+  await db.update(users).set({ passwordHash: hash } as any).where(eq(users.openId, openId));
+}
+
 // TODO: add feature queries here as your schema grows.

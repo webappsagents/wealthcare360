@@ -434,3 +434,29 @@
 - [x] Build one-click demo dataset — apply pre-built CSV to any user
 - [x] Register /admin/users route in App.tsx
 - [x] Add admin nav link for Users panel
+
+## Native Email/Password Auth (Remove Manus OAuth)
+- [ ] Add passwordHash field to users schema
+- [ ] Install bcryptjs for password hashing
+- [ ] Build POST /api/auth/register — hash password, create user, set JWT cookie
+- [ ] Build POST /api/auth/login — verify password, set JWT cookie
+- [ ] Build POST /api/auth/logout — clear JWT cookie
+- [ ] Build GET /api/auth/me — return current user from JWT
+- [ ] Update tRPC context to read JWT from cookie (not Manus OAuth)
+- [ ] Update useAuth hook to call /api/auth/me instead of Manus OAuth
+- [ ] Wire SignUp page to POST /api/auth/register
+- [ ] Wire SignIn page to POST /api/auth/login
+- [ ] Remove all getLoginUrl() / Manus OAuth redirect calls from UI
+- [ ] Run db:push to add passwordHash column
+
+## Native Email/Password Auth (Remove Manus OAuth)
+- [x] Add passwordHash field to users schema
+- [x] Install bcryptjs for password hashing
+- [x] Add getUserByEmail and setPasswordHash helpers to db.ts
+- [x] Build /api/auth/register endpoint (bcrypt hash, upsert user, set JWT cookie)
+- [x] Build /api/auth/login endpoint (verify hash, set JWT cookie)
+- [x] Build /api/auth/logout endpoint (clear cookie)
+- [x] Build /api/auth/me endpoint (verify JWT, return user)
+- [x] Update getLoginUrl() to point to /signin instead of manus.im
+- [x] Wire SignIn.tsx to call /api/auth/login with error display
+- [x] Wire SignUp.tsx to call /api/auth/register with error display and loading state
