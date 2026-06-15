@@ -178,6 +178,8 @@ export default defineConfig({
       ".manusvm.computer",
       "localhost",
       "127.0.0.1",
+      "wealthcare360.live",
+      "www.wealthcare360.live",
     ],
     fs: {
       strict: true,

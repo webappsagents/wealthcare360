@@ -12,8 +12,9 @@ import AppShell from "@/components/AppShell";
 import {
   Search, X, ChevronDown, TrendingUp, TrendingDown,
   Loader2, RefreshCw, Tag, DollarSign, BarChart3,
-  ArrowUpRight, ArrowDownLeft, Sparkles
+  ArrowUpRight, ArrowDownLeft, Sparkles, Upload
 } from "lucide-react";
+import { useRef } from "react";
 import { toast } from "sonner";
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
 
@@ -78,8 +79,39 @@ export default function Transactions() {
   const [showChart, setShowChart] = useState(false);
   const [categorizingId, setCategorizingId] = useState<number | null>(null);
   const [showCategoryPicker, setShowCategoryPicker] = useState(false);
+  const [csvUploading, setCsvUploading] = useState(false);
+  const csvInputRef = useRef<HTMLInputElement>(null);
 
   const utils = trpc.useUtils();
+
+  async function handleCsvUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.name.endsWith(".csv")) {
+      toast.error("Please upload a .csv file");
+      return;
+    }
+    setCsvUploading(true);
+    try {
+      const form = new FormData();
+      form.append("file", file);
+      const res = await fetch("/api/transactions/import-csv", {
+        method: "POST",
+        body: form,
+        credentials: "include",
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error ?? "Upload failed");
+      toast.success(`Imported ${json.imported} transaction${json.imported !== 1 ? "s" : ""}${json.skipped > 0 ? ` (${json.skipped} skipped)` : ""}`);
+      utils.transactions.getTransactions.invalidate();
+      utils.transactions.getSpendingSummary.invalidate();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "CSV import failed");
+    } finally {
+      setCsvUploading(false);
+      if (csvInputRef.current) csvInputRef.current.value = "";
+    }
+  }
 
   const { data, isLoading, refetch } = trpc.transactions.getTransactions.useQuery(
     { limit: 500 },
@@ -150,6 +182,25 @@ export default function Transactions() {
               <h1 className="text-2xl font-bold" style={{ color: tp }}>Transactions</h1>
             </div>
             <div className="flex items-center gap-2">
+              {/* Hidden CSV file input */}
+              <input
+                ref={csvInputRef}
+                type="file"
+                accept=".csv"
+                className="hidden"
+                onChange={handleCsvUpload}
+              />
+              <button
+                onClick={() => csvInputRef.current?.click()}
+                disabled={csvUploading}
+                className="w-9 h-9 rounded-xl flex items-center justify-center transition-all active:scale-90"
+                style={{ background: "rgba(255,255,255,0.07)", border: "1px solid rgba(255,255,255,0.1)" }}
+                title="Import CSV"
+              >
+                {csvUploading
+                  ? <Loader2 size={15} color={ts as string} className="animate-spin" />
+                  : <Upload size={15} color={ts as string} />}
+              </button>
               <button
                 onClick={() => setShowChart(v => !v)}
                 className="w-9 h-9 rounded-xl flex items-center justify-center transition-all active:scale-90"
@@ -321,17 +372,28 @@ export default function Transactions() {
               </div>
               <p className="text-base font-semibold" style={{ color: tp }}>No transactions yet</p>
               <p className="text-sm text-center max-w-xs" style={{ color: ts }}>
-                Connect a bank account via Plaid to see your real transactions, or load demo data to explore.
+                Import a CSV file or connect a bank account to see your transactions here.
               </p>
-              <button
-                onClick={() => seedMutation.mutate()}
-                disabled={seedMutation.isPending}
-                className="mt-1 px-5 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2"
-                style={{ background: "linear-gradient(135deg, #6366f1, #4f46e5)", color: "#fff" }}
-              >
-                {seedMutation.isPending ? <Loader2 size={14} className="animate-spin" /> : <Sparkles size={14} />}
-                Load Demo Data
-              </button>
+              <div className="flex flex-col gap-2 mt-1 w-full max-w-xs">
+                <button
+                  onClick={() => csvInputRef.current?.click()}
+                  disabled={csvUploading}
+                  className="w-full px-5 py-2.5 rounded-xl text-sm font-semibold flex items-center justify-center gap-2"
+                  style={{ background: "linear-gradient(135deg, #10b981, #059669)", color: "#fff" }}
+                >
+                  {csvUploading ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />}
+                  Import CSV File
+                </button>
+                <button
+                  onClick={() => seedMutation.mutate()}
+                  disabled={seedMutation.isPending}
+                  className="w-full px-5 py-2.5 rounded-xl text-sm font-semibold flex items-center justify-center gap-2"
+                  style={{ background: "rgba(99,102,241,0.15)", color: "#a5b4fc", border: "1px solid rgba(99,102,241,0.25)" }}
+                >
+                  {seedMutation.isPending ? <Loader2 size={14} className="animate-spin" /> : <Sparkles size={14} />}
+                  Load Sample Data (Demo)
+                </button>
+              </div>
             </div>
           ) : grouped.length === 0 ? (
             <div className="text-center py-10">

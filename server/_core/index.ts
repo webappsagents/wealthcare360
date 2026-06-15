@@ -8,8 +8,10 @@ import { appRouter } from "../routers";
 import { createContext } from "./context";
 import { serveStatic, setupVite } from "./vite";
 import { registerPlaidWebhook } from "../plaid";
+import { registerSocialAuthRoutes } from "../socialAuth";
 import { registerFitbitWebhook } from "../fitbit";
 import { registerHeartbeatRoutes } from "../heartbeat";
+import { registerCsvImportRoute } from "../csvImport";
 import { startScheduler } from "../scheduler";
 import { applySecurityMiddleware, trpcLimiter, authLimiter } from "./security";
 
@@ -49,12 +51,16 @@ async function startServer() {
   // OAuth callback under /api/oauth/callback (auth rate limiter applied)
   app.use("/api/oauth", authLimiter);
   registerOAuthRoutes(app);
+  // Google and Apple social auth routes
+  registerSocialAuthRoutes(app);
   // Plaid webhook (raw body needed before JSON parser for signature verification)
   registerPlaidWebhook(app);
   // Fitbit webhook (subscriber verification + push notifications)
   registerFitbitWebhook(app);
   // Heartbeat routes for scheduled jobs (device sync, etc.)
   registerHeartbeatRoutes(app);
+  // CSV transaction import endpoint
+  registerCsvImportRoute(app);
   // Start in-process cron scheduler (daily device sync at 06:00 UTC)
   startScheduler();
   // ── Android App Links verification ─────────────────────────────────────────

@@ -399,3 +399,28 @@
 - [ ] Overall wellness score shows "--" until user has at least one check-in
 - [ ] All data is scoped to ctx.user.id — no user can see another user's goals or scores
 - [ ] 0 TypeScript errors, 18/18 tests passing
+
+## Google & Apple Sign In
+
+- [ ] Add Google OAuth server route GET /api/auth/google and GET /api/auth/google/callback
+- [ ] Add Apple Sign In server route GET /api/auth/apple and POST /api/auth/apple/callback
+- [ ] Handle OAuth callbacks: upsert user row, set JWT session cookie, redirect to /onboarding-setup or /dashboard
+- [ ] Wire Google button on SignIn.tsx to redirect to /api/auth/google
+- [ ] Wire Apple button on SignIn.tsx to redirect to /api/auth/apple
+- [ ] Wire Google button on SignUp.tsx SocialButton to redirect to /api/auth/google
+- [ ] Wire Apple button on SignUp.tsx SocialButton to redirect to /api/auth/apple
+- [ ] Request GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET secrets
+- [ ] Request APPLE_CLIENT_ID, APPLE_TEAM_ID, APPLE_KEY_ID, APPLE_PRIVATE_KEY secrets
+- [ ] 0 TypeScript errors, 18/18 tests passing
+
+## MVP Tier Fixes (from wealthcare360_mvp_tiers.pdf)
+- [ ] Fix FinancialWellness.tsx hardcoded data — replace monthlyData, ACCOUNTS, CATEGORIES with empty state + "Connect your bank" CTA
+- [ ] Add wealthcare360.live to Vite allowedHosts in vite.config.ts
+- [ ] Update Transactions page empty state — remove Plaid reference, keep "Load Demo Data" as clearly-labeled fallback
+- [ ] Build CSV transaction import fallback — server tRPC route + UI upload flow
+
+## MVP Tier Fixes (from wealthcare360_mvp_tiers.pdf)
+- [x] Fix FinancialWellness.tsx hardcoded data — replaced with live tRPC data + empty state + "Connect Bank" CTA
+- [x] Add wealthcare360.live and www.wealthcare360.live to Vite allowedHosts
+- [x] Update Transactions empty state — removed Plaid reference, clarified demo button as "Load Sample Data (Demo)"
+- [x] Build CSV transaction import — POST /api/transactions/import-csv (multer + csv-parse) + Upload button in Transactions header + Import CSV button in empty state
