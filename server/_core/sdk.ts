@@ -221,21 +221,19 @@ class SDKServer {
       const { payload } = await jwtVerify(cookieValue, secretKey, {
         algorithms: ["HS256"],
       });
-      const { openId, appId, name } = payload as Record<string, unknown>;
-
+            const { openId, appId, name } = payload as Record<string, unknown>;
       if (
         !isNonEmptyString(openId) ||
-        !isNonEmptyString(appId) ||
-        !isNonEmptyString(name)
+        !isNonEmptyString(appId)
       ) {
         console.warn("[Auth] Session payload missing required fields");
         return null;
       }
-
       return {
         openId,
         appId,
-        name,
+        // name may be empty string for native users who skipped name entry
+        name: typeof name === "string" ? name : "",
       };
     } catch (error) {
       console.warn("[Auth] Session verification failed", String(error));
@@ -282,7 +280,12 @@ class SDKServer {
     let user = await db.getUserByOpenId(sessionUserId);
 
     // If user not in DB, sync from OAuth server automatically
+    // Skip Manus OAuth sync for native email/password users (openId starts with 'native:')
     if (!user) {
+      if (sessionUserId.startsWith("native:")) {
+        // Native user not found in DB — session is stale or DB was cleared
+        throw ForbiddenError("Native user session expired. Please sign in again.");
+      }
       try {
         const userInfo = await this.getUserInfoWithJwt(sessionCookie ?? "");
         await db.upsertUser({
