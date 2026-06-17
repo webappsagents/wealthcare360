@@ -81,7 +81,6 @@ export default function NewGoal() {
           : undefined,
       });
       setSaved(true);
-      setTimeout(() => setLocation("/goals"), 1600);
     } finally {
       setIsSaving(false);
     }
@@ -320,9 +319,21 @@ export default function NewGoal() {
                 <h2 style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 26, fontWeight: 800, color: "white", marginBottom: 8 }}>Goal Created!</h2>
                 <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 15, color: "rgba(255,255,255,0.6)" }}>"{form.title}" has been added to your goals.</p>
               </div>
-              <div className="flex items-center gap-2 px-5 py-2.5 rounded-full" style={{ background: `${dimColor}22`, border: `1px solid ${dimColor}44` }}>
-                <Sparkles size={14} color={dimColor} />
-                <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 13, fontWeight: 600, color: dimColor }}>Redirecting to Goals...</span>
+              <div className="flex flex-col gap-3 w-full mt-2">
+                <button
+                  onClick={() => setLocation("/goals")}
+                  className="w-full py-4 rounded-2xl font-bold text-white"
+                  style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 16, background: `linear-gradient(135deg, ${dimColor}, ${dimColor}bb)`, boxShadow: `0 8px 24px ${dimColor}44` }}
+                >
+                  View My Goals
+                </button>
+                <button
+                  onClick={() => setLocation("/dashboard")}
+                  className="w-full py-3.5 rounded-2xl"
+                  style={{ background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.12)", fontFamily: "'DM Sans', sans-serif", fontSize: 14, color: "rgba(255,255,255,0.6)" }}
+                >
+                  Back to Dashboard
+                </button>
               </div>
             </motion.div>
           )}
