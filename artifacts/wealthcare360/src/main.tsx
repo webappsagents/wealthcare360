@@ -17,6 +17,8 @@ const queryClient = new QueryClient({
   },
 });
 
+// Redirect to login only when a *background query* gets a definitive 401 —
+// never on mutations, where a transient server error would wrongly boot the user.
 const redirectToLoginIfUnauthorized = (error: unknown) => {
   if (!(error instanceof TRPCClientError)) return;
   if (typeof window === "undefined") return;
@@ -28,12 +30,6 @@ const redirectToLoginIfUnauthorized = (error: unknown) => {
 queryClient.getQueryCache().subscribe((event) => {
   if (event.type === "updated" && event.action.type === "error") {
     redirectToLoginIfUnauthorized(event.query.state.error);
-  }
-});
-
-queryClient.getMutationCache().subscribe((event) => {
-  if (event.type === "updated" && event.action.type === "error") {
-    redirectToLoginIfUnauthorized(event.mutation.state.error);
   }
 });
 

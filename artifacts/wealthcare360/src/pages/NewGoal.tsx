@@ -48,6 +48,7 @@ export default function NewGoal() {
   const [newMilestone, setNewMilestone] = useState("");
   const [saved, setSaved] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   const selectedDim = DIMENSIONS.find((d) => d.key === form.dimension)!;
   const dimColor = DIMENSION_COLORS[form.dimension];
@@ -70,6 +71,7 @@ export default function NewGoal() {
   async function handleSave() {
     if (isSaving) return;
     setIsSaving(true);
+    setSaveError(null);
     try {
       await addGoal({
         dimension: form.dimension,
@@ -81,6 +83,9 @@ export default function NewGoal() {
           : undefined,
       });
       setSaved(true);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Failed to save goal. Please try again.";
+      setSaveError(msg);
     } finally {
       setIsSaving(false);
     }
@@ -291,6 +296,11 @@ export default function NewGoal() {
                 </div>
               </div>
 
+              {saveError && (
+                <p className="text-center text-sm mt-2" style={{ color: "#f87171", fontFamily: "'DM Sans', sans-serif" }}>
+                  {saveError}
+                </p>
+              )}
               <div className="flex gap-3 mt-2">
                 <button
                   onClick={() => setStep(1)}
