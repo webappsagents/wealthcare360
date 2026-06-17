@@ -1,5 +1,6 @@
 import { createContext, useContext, ReactNode } from "react";
 import { trpc } from "@/lib/trpc";
+import { useAuth } from "@/_core/hooks/useAuth";
 
 export type WellnessDimension =
   | "physical"
@@ -79,7 +80,11 @@ const GoalsContext = createContext<GoalsContextValue | null>(null);
 
 export function GoalsProvider({ children }: { children: ReactNode }) {
   const utils = trpc.useUtils();
-  const { data: rawGoals = [], isLoading, refetch } = trpc.goals.getGoals.useQuery();
+  const { isAuthenticated } = useAuth();
+  const { data: rawGoals = [], isLoading, refetch } = trpc.goals.getGoals.useQuery(
+    undefined,
+    { enabled: isAuthenticated, retry: false },
+  );
 
   const goals: Goal[] = rawGoals.map((g) => ({
     ...g,

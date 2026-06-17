@@ -3,7 +3,7 @@
  * Design: Obsidian Premium — composite view of financial + wellness
  * Staggered card entrance, count-up numbers, bottom nav
  */
-import { useState, useMemo, useCallback } from "react";
+import { useState, useMemo, useCallback, useEffect } from "react";
 import { useLocation } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
 import { trpc } from "@/lib/trpc";
@@ -83,11 +83,12 @@ export default function Dashboard() {
     { enabled: isAuthenticated, staleTime: 1000 * 60 * 5, retry: false }
   );
 
-  // Redirect first-time users to personalization wizard
-  if (isAuthenticated && profile && !profile.onboardingCompleted) {
-    setLocation("/onboarding-setup");
-    return null;
-  }
+  // Redirect first-time users to personalization wizard (must be in useEffect — no side-effects in render)
+  useEffect(() => {
+    if (isAuthenticated && profile && !profile.onboardingCompleted) {
+      setLocation("/onboarding-setup");
+    }
+  }, [isAuthenticated, profile, setLocation]);
 
   // Live user display info
   const displayName = profile?.displayName || user?.name || "Welcome";
