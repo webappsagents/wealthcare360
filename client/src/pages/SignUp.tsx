@@ -63,6 +63,39 @@ export default function SignUp() {
   });
 
   const goNext = async () => {
+    setSubmitError(null);
+    if (step === 1) {
+      // Step 1 — validate email
+      if (!form.email.trim()) {
+        setSubmitError("Please enter your email address.");
+        return;
+      }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
+        setSubmitError("Please enter a valid email address.");
+        return;
+      }
+      setDirection(1);
+      setStep((s) => (s + 1) as Step);
+      return;
+    }
+    if (step === 2) {
+      // Step 2 — validate password
+      if (!form.password) {
+        setSubmitError("Please choose a password.");
+        return;
+      }
+      if (form.password.length < 8) {
+        setSubmitError("Password must be at least 8 characters.");
+        return;
+      }
+      if (form.confirm && form.password !== form.confirm) {
+        setSubmitError("Passwords do not match.");
+        return;
+      }
+      setDirection(1);
+      setStep((s) => (s + 1) as Step);
+      return;
+    }
     if (step < 4) {
       setDirection(1);
       setStep((s) => (s + 1) as Step);

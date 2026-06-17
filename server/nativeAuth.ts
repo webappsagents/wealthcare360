@@ -21,26 +21,21 @@ import {
   setPasswordHash,
 } from "./db";
 import { sdk } from "./_core/sdk";
+import { getSessionCookieOptions } from "./_core/cookies";
 import { COOKIE_NAME, ONE_YEAR_MS } from "@shared/const";
 
 const BCRYPT_ROUNDS = 12;
 
-function setSessionCookie(res: Response, token: string) {
+function setSessionCookie(req: Request, res: Response, token: string) {
   res.cookie(COOKIE_NAME, token, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
+    ...getSessionCookieOptions(req),
     maxAge: ONE_YEAR_MS,
-    path: "/",
   });
 }
 
-function clearSessionCookie(res: Response) {
+function clearSessionCookie(req: Request, res: Response) {
   res.clearCookie(COOKIE_NAME, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    path: "/",
+    ...getSessionCookieOptions(req),
   });
 }
 
@@ -119,8 +114,7 @@ export function registerNativeAuthRoutes(app: Express) {
 
       // Sign session
       const token = await sdk.createSessionToken(openId, { name: name?.trim() || "" });
-      setSessionCookie(res, token);
-
+            setSessionCookie(req, res, token);
       return res.status(201).json({ ok: true, redirect: "/onboarding-setup" });
     } catch (err) {
       console.error("[NativeAuth] Register error:", err);
@@ -165,8 +159,7 @@ export function registerNativeAuthRoutes(app: Express) {
 
       // Sign session
       const token = await sdk.createSessionToken(user.openId, { name: user.name || "" });
-      setSessionCookie(res, token);
-
+            setSessionCookie(req, res, token);
       return res.json({ ok: true, redirect: "/dashboard" });
     } catch (err) {
       console.error("[NativeAuth] Login error:", err);
@@ -175,8 +168,8 @@ export function registerNativeAuthRoutes(app: Express) {
   });
 
   // ── POST /api/auth/logout ────────────────────────────────────────────────
-  app.post("/api/auth/logout", (_req: Request, res: Response) => {
-    clearSessionCookie(res);
+  app.post("/api/auth/logout", (req: Request, res: Response) => {
+    clearSessionCookie(req, res);
     return res.json({ ok: true });
   });
 
