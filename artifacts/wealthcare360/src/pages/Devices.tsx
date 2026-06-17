@@ -7,6 +7,7 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { trpc } from "@/lib/trpc";
+import { useAuth } from "@/_core/hooks/useAuth";
 import { toast } from "sonner";
 import { useLocation } from "wouter";
 import {
@@ -313,7 +314,8 @@ function ProviderCard({
 
 // ─── Plaid bank card ─────────────────────────────────────────────────────────
 function PlaidBankCard() {
-  const accountsQuery = trpc.plaid.getLinkedAccounts.useQuery();
+  const { isAuthenticated } = useAuth();
+  const accountsQuery = trpc.plaid.getLinkedAccounts.useQuery(undefined, { enabled: isAuthenticated });
   const createLinkTokenMutation = trpc.plaid.createLinkToken.useMutation();
   const exchangeMutation = trpc.plaid.exchangePublicToken.useMutation({
     onSuccess: () => {
@@ -501,8 +503,9 @@ export default function DevicesPage() {
     }
   }, [callbackHandled]);
 
-  const connectionsQuery = trpc.devices.getConnections.useQuery();
-  const latestDataQuery = trpc.devices.getLatestData.useQuery();
+  const { isAuthenticated } = useAuth();
+  const connectionsQuery = trpc.devices.getConnections.useQuery(undefined, { enabled: isAuthenticated });
+  const latestDataQuery = trpc.devices.getLatestData.useQuery(undefined, { enabled: isAuthenticated });
 
   const getAuthUrlMutation = trpc.devices.getAuthUrl.useMutation({
     onSuccess: (data) => {

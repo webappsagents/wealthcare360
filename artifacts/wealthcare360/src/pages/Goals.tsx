@@ -9,6 +9,7 @@ import AppShell from "@/components/AppShell";
 import { useTimeTheme } from "@/contexts/TimeThemeContext";
 import { useGoals, DIMENSION_COLORS, DIMENSION_ICONS, WellnessDimension } from "@/contexts/GoalsContext";
 import { trpc } from "@/lib/trpc";
+import { useAuth } from "@/_core/hooks/useAuth";
 import { Target, CheckCircle, Flame, Plus, ChevronRight } from "lucide-react";
 
 const DIMENSION_LABELS: Record<WellnessDimension, string> = {
@@ -34,7 +35,8 @@ export default function Goals() {
   const ts = theme.textSecondary;
 
   // Real streak from DB
-  const { data: wellnessStats } = trpc.wellness.getWellnessStats.useQuery();
+  const { isAuthenticated } = useAuth();
+  const { data: wellnessStats } = trpc.wellness.getWellnessStats.useQuery(undefined, { enabled: isAuthenticated });
   const streak = wellnessStats?.streak ?? 0;
 
   const activeGoals = goals.filter((g) => g.status === "active");

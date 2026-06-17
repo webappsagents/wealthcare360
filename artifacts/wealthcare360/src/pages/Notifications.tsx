@@ -14,6 +14,7 @@ import {
 import AppShell from "@/components/AppShell";
 import { useTimeTheme } from "@/contexts/TimeThemeContext";
 import { trpc } from "@/lib/trpc";
+import { useAuth } from "@/_core/hooks/useAuth";
 
 type NudgeCategory = "goal" | "financial" | "wellness" | "system" | "checkin";
 
@@ -72,8 +73,9 @@ export default function Notifications() {
 
   // ── Real per-user nudges from DB ──────────────────────────────────────────
   const utils = trpc.useUtils();
-  const { data: nudges = [], isLoading } = trpc.nudges.list.useQuery({ limit: 20 });
-  const { data: unreadData } = trpc.nudges.unreadCount.useQuery();
+  const { isAuthenticated } = useAuth();
+  const { data: nudges = [], isLoading } = trpc.nudges.list.useQuery({ limit: 20 }, { enabled: isAuthenticated });
+  const { data: unreadData } = trpc.nudges.unreadCount.useQuery(undefined, { enabled: isAuthenticated });
   const unreadCount = unreadData?.count ?? 0;
 
   const markReadMutation = trpc.nudges.markRead.useMutation({

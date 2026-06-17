@@ -18,6 +18,7 @@ import {
   Check, Pencil, Loader2,
 } from "lucide-react";
 import { trpc } from "@/lib/trpc";
+import { useAuth } from "@/_core/hooks/useAuth";
 import { useTimeTheme } from "@/contexts/TimeThemeContext";
 import { toast } from "sonner";
 
@@ -79,7 +80,8 @@ export default function ProfileSettings() {
   const inputBdr = isDark ? "rgba(255,255,255,0.15)" : "rgba(0,0,0,0.12)";
 
   // ── Remote data ──────────────────────────────────────────────────────────────
-  const { data: profile, isLoading } = trpc.profile.getProfile.useQuery();
+  const { isAuthenticated } = useAuth();
+  const { data: profile, isLoading } = trpc.profile.getProfile.useQuery(undefined, { enabled: isAuthenticated });
   const updateProfile = trpc.profile.updateProfile.useMutation();
   const utils = trpc.useUtils();
 

@@ -17,21 +17,10 @@ const queryClient = new QueryClient({
   },
 });
 
-// Redirect to login only when a *background query* gets a definitive 401 —
-// never on mutations, where a transient server error would wrongly boot the user.
-const redirectToLoginIfUnauthorized = (error: unknown) => {
-  if (!(error instanceof TRPCClientError)) return;
-  if (typeof window === "undefined") return;
-  if (error.message === UNAUTHED_ERR_MSG) {
-    window.location.href = getLoginUrl();
-  }
-};
-
-queryClient.getQueryCache().subscribe((event) => {
-  if (event.type === "updated" && event.action.type === "error") {
-    redirectToLoginIfUnauthorized(event.query.state.error);
-  }
-});
+// No global query/mutation redirect — pages guard themselves via enabled: isAuthenticated
+// and useAuth({ redirectOnUnauthenticated: true }). A global subscriber doing
+// window.location.href on any 401 is too aggressive: it hard-reloads the app
+// whenever any background query fires before auth resolves.
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 

@@ -18,6 +18,7 @@ import {
   ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid,
 } from "recharts";
 import { trpc } from "@/lib/trpc";
+import { useAuth } from "@/_core/hooks/useAuth";
 
 // ─── Dimension definitions ────────────────────────────────────────────────────
 const DIMENSIONS: Record<string, {
@@ -269,7 +270,8 @@ const DIMENSIONS: Record<string, {
 
 // ─── 30-day trend chart component ───────────────────────────────────────────
 function DimensionTrendChart({ slug, color }: { slug: string; color: string }) {
-  const trendQuery = trpc.wellness.getTrend.useQuery({ days: 30 });
+  const { isAuthenticated } = useAuth();
+  const trendQuery = trpc.wellness.getTrend.useQuery({ days: 30 }, { enabled: isAuthenticated });
   const rows = trendQuery.data ?? [];
 
   // Map the slug to the field name in the check-in row

@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { BarChart, Bar, XAxis, ResponsiveContainer, Tooltip } from "recharts";
 import { trpc } from "@/lib/trpc";
+import { useAuth } from "@/_core/hooks/useAuth";
 import { useMemo } from "react";
 
 const CAT_COLORS: Record<string, string> = {
@@ -33,22 +34,23 @@ function catColor(cat: string) {
 
 export default function FinancialWellness() {
   const [, setLocation] = useLocation();
+  const { isAuthenticated } = useAuth();
 
   const { data: accounts, isLoading: acctLoading } = trpc.plaid.getLinkedAccounts.useQuery(
     undefined,
-    { staleTime: 1000 * 60 * 5 }
+    { enabled: isAuthenticated, staleTime: 1000 * 60 * 5 }
   );
   const { data: summary, isLoading: summaryLoading } = trpc.transactions.getSpendingSummary.useQuery(
     undefined,
-    { staleTime: 1000 * 60 * 5 }
+    { enabled: isAuthenticated, staleTime: 1000 * 60 * 5 }
   );
   const { data: recentTx, isLoading: txLoading } = trpc.plaid.getTransactions.useQuery(
     { limit: 30 },
-    { staleTime: 1000 * 60 * 5 }
+    { enabled: isAuthenticated, staleTime: 1000 * 60 * 5 }
   );
   const { data: goalsData } = trpc.goals.getGoals.useQuery(
     undefined,
-    { staleTime: 1000 * 60 * 5 }
+    { enabled: isAuthenticated, staleTime: 1000 * 60 * 5 }
   );
 
   const isLinked = (accounts?.length ?? 0) > 0;

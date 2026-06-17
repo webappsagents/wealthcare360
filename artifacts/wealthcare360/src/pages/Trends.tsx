@@ -6,6 +6,7 @@ import { useState, useMemo } from "react";
 import AppShell from "@/components/AppShell";
 import { useTimeTheme } from "@/contexts/TimeThemeContext";
 import { trpc } from "@/lib/trpc";
+import { useAuth } from "@/_core/hooks/useAuth";
 import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip,
   ResponsiveContainer, ReferenceLine, Legend,
@@ -73,7 +74,8 @@ export default function Trends() {
   const [activeDims, setActiveDims] = useState<Set<DimId>>(new Set(DIMS.map(d => d.id)));
   const [days, setDays] = useState(30);
 
-  const trendQuery = trpc.wellness.getTrend.useQuery({ days });
+  const { isAuthenticated } = useAuth();
+  const trendQuery = trpc.wellness.getTrend.useQuery({ days }, { enabled: isAuthenticated });
   const data = trendQuery.data ?? [];
 
   // Format date labels as "May 15"

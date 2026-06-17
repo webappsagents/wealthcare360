@@ -48,7 +48,8 @@ function EditProfileModal({ open, onClose }: EditProfileModalProps) {
   const theme = useTimeTheme();
   const isDark = theme.isDark;
   const utils = trpc.useUtils();
-  const profileQuery = trpc.profile.getProfile.useQuery();
+  const { isAuthenticated } = useAuth();
+  const profileQuery = trpc.profile.getProfile.useQuery(undefined, { enabled: isAuthenticated });
   const updateMutation = trpc.profile.updateProfile.useMutation({
     onSuccess: () => {
       utils.profile.getProfile.invalidate();
@@ -233,9 +234,10 @@ function DeviceDataSection() {
   const theme = useTimeTheme();
   const isDark = theme.isDark;
   const [, setLocation] = useLocation();
-  const connectionsQuery = trpc.devices.getConnections.useQuery();
-  const latestDataQuery = trpc.devices.getLatestData.useQuery();
-  const historyQuery = trpc.devices.getDeviceHistory.useQuery({ days: 7 });
+  const { isAuthenticated } = useAuth();
+  const connectionsQuery = trpc.devices.getConnections.useQuery(undefined, { enabled: isAuthenticated });
+  const latestDataQuery = trpc.devices.getLatestData.useQuery(undefined, { enabled: isAuthenticated });
+  const historyQuery = trpc.devices.getDeviceHistory.useQuery({ days: 7 }, { enabled: isAuthenticated });
 
   const connections = connectionsQuery.data ?? [];
   const latestData = latestDataQuery.data ?? {};
@@ -442,7 +444,7 @@ const SETTINGS_SECTIONS = [
 export default function Profile() {
   const theme = useTimeTheme();
   const [, setLocation] = useLocation();
-  const { user, logout } = useAuth();
+  const { user, logout, isAuthenticated } = useAuth();
   const isDark = theme.isDark;
   const card = isDark ? "rgba(255,255,255,0.07)" : "rgba(255,255,255,0.7)";
   const border = isDark ? "rgba(255,255,255,0.1)" : "rgba(100,160,220,0.18)";
@@ -453,7 +455,7 @@ export default function Profile() {
   const utils = trpc.useUtils();
 
   // ── Load profile from DB ──
-  const profileQuery = trpc.profile.getProfile.useQuery();
+  const profileQuery = trpc.profile.getProfile.useQuery(undefined, { enabled: isAuthenticated });
   const p = profileQuery.data;
 
   // ── Avatar upload ──
@@ -468,12 +470,12 @@ export default function Profile() {
   });
 
   // ── Wellness check-in data for radar ──
-  const checkInQuery = trpc.wellness.getLatestCheckIn.useQuery();
+  const checkInQuery = trpc.wellness.getLatestCheckIn.useQuery(undefined, { enabled: isAuthenticated });
   const checkIn = checkInQuery.data;
 
   // ── Real stats from DB ──
-  const wellnessStatsQuery = trpc.wellness.getWellnessStats.useQuery();
-  const goalsStatsQuery = trpc.goals.getWellnessStats.useQuery();
+  const wellnessStatsQuery = trpc.wellness.getWellnessStats.useQuery(undefined, { enabled: isAuthenticated });
+  const goalsStatsQuery = trpc.goals.getWellnessStats.useQuery(undefined, { enabled: isAuthenticated });
   const streak = wellnessStatsQuery.data?.streak ?? 0;
   const totalCheckIns = wellnessStatsQuery.data?.totalCheckIns ?? 0;
   const goalsMetPercent = goalsStatsQuery.data?.goalsMetPercent ?? 0;
@@ -481,7 +483,7 @@ export default function Profile() {
   // ── AI Profile Insights ──
   const insightsQuery = trpc.insights.getProfileInsights.useQuery(
     undefined,
-    { staleTime: 1000 * 60 * 60 * 6, retry: false } // cache 6 hours — AI call
+    { enabled: isAuthenticated, staleTime: 1000 * 60 * 60 * 6, retry: false } // cache 6 hours — AI call
   );
   const insights = insightsQuery.data;
 
