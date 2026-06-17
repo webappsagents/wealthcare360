@@ -364,11 +364,19 @@ export default function AdminUsers() {
               {usersQuery.isLoading ? "Loading…" : `${userList.length} user${userList.length !== 1 ? "s" : ""}`}
             </p>
           </div>
-          <div
-            className="w-9 h-9 rounded-full flex items-center justify-center"
-            style={{ background: "rgba(91,95,239,0.15)", border: "1px solid rgba(91,95,239,0.3)" }}
-          >
-            <Users size={16} className="text-indigo-400" />
+          <div className="flex gap-2">
+            <button
+              onClick={() => navigate("/admin/financial-data")}
+              className="px-3 py-1.5 rounded-xl text-xs font-medium transition-colors border border-white/15 text-white/60 hover:text-white hover:bg-white/8"
+            >
+              Financial Data
+            </button>
+            <div
+              className="w-9 h-9 rounded-full flex items-center justify-center"
+              style={{ background: "rgba(91,95,239,0.15)", border: "1px solid rgba(91,95,239,0.3)" }}
+            >
+              <Users size={16} className="text-indigo-400" />
+            </div>
           </div>
         </div>
 

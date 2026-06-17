@@ -320,15 +320,25 @@ export default function AdminDevices() {
               <p className="text-xs text-white/40">Admin support panel — all user wearables</p>
             </div>
           </div>
-          <Button
-            size="sm"
-            variant="outline"
-            className="text-xs gap-1.5 border-white/10 text-white/60 hover:text-white"
-            onClick={() => navigate("/admin/users")}
-          >
-            <Users size={13} />
-            Users
-          </Button>
+          <div className="flex gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              className="text-xs gap-1.5 border-white/10 text-white/60 hover:text-white"
+              onClick={() => navigate("/admin/financial-data")}
+            >
+              Financial Data
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              className="text-xs gap-1.5 border-white/10 text-white/60 hover:text-white"
+              onClick={() => navigate("/admin/users")}
+            >
+              <Users size={13} />
+              Users
+            </Button>
+          </div>
         </div>
       </motion.div>
 

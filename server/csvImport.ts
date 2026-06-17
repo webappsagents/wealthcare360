@@ -17,8 +17,9 @@
 import { type Express, type Request, type Response } from "express";
 import multer from "multer";
 import { parse } from "csv-parse/sync";
+import { eq } from "drizzle-orm";
 import { getDb } from "./db";
-import { transactions } from "../drizzle/schema";
+import { transactions, users } from "../drizzle/schema";
 import { sdk } from "./_core/sdk";
 
 const upload = multer({
@@ -94,8 +95,24 @@ export function registerCsvImportRoute(app: Express) {
       // ── Auth ──────────────────────────────────────────────────────────────
       let userId: number;
       try {
-        const user = await sdk.authenticateRequest(req);
-        userId = user.id;
+        const requestingUser = await sdk.authenticateRequest(req);
+        // Admin can supply a targetUserId in the form body to import on behalf of another user
+        const targetUserIdRaw = req.body?.targetUserId;
+        if (targetUserIdRaw && requestingUser.role === "admin") {
+          const targetId = parseInt(String(targetUserIdRaw), 10);
+          if (isNaN(targetId)) {
+            res.status(400).json({ error: "Invalid targetUserId" });
+            return;
+          }
+          // Verify target user exists
+          const db2 = await getDb();
+          if (!db2) { res.status(500).json({ error: "Database unavailable" }); return; }
+          const [targetUser] = await db2.select({ id: users.id }).from(users).where(eq(users.id, targetId)).limit(1);
+          if (!targetUser) { res.status(404).json({ error: "Target user not found" }); return; }
+          userId = targetId;
+        } else {
+          userId = requestingUser.id;
+        }
       } catch {
         res.status(401).json({ error: "Unauthorized" });
         return;

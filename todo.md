@@ -460,3 +460,11 @@
 - [x] Update getLoginUrl() to point to /signin instead of manus.im
 - [x] Wire SignIn.tsx to call /api/auth/login with error display
 - [x] Wire SignUp.tsx to call /api/auth/register with error display and loading state
+
+## Admin Financial Data Dashboard
+- [x] Update CSV import route to support admin targetUserId override
+- [x] Build AdminFinancialData page with drag-and-drop upload, user selector, CSV preview
+- [x] Add batch "apply to all users" option
+- [x] Register /admin/financial-data route in App.tsx
+- [x] Add nav link in AdminUsers and AdminDevices headers
+- [x] Write vitest for admin CSV import route

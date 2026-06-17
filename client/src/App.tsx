@@ -39,6 +39,7 @@ import Transactions from "./pages/Transactions";
 import DevicesPage from "./pages/Devices";
 import AdminDevices from "./pages/admin/AdminDevices";
 import AdminUsers from "./pages/admin/AdminUsers";
+import AdminFinancialData from "./pages/admin/AdminFinancialData";
 import Trends from "./pages/Trends";
 import OnboardingSetup from "./pages/OnboardingSetup";
 import ProfileSettings from "./pages/ProfileSettings";
@@ -73,6 +74,7 @@ function Router() {
       <Route path="/trends" component={Trends} />
       <Route path="/admin/devices" component={AdminDevices} />
       <Route path="/admin/users" component={AdminUsers} />
+      <Route path="/admin/financial-data" component={AdminFinancialData} />
 
       {/* ── Coach Access Accept (client-side) ── */}
       <Route path="/coach-access/accept" component={CoachAccessAccept} />
