@@ -40,8 +40,8 @@ export default function SignIn() {
         setError(data.error || "Sign in failed. Please try again.");
         return;
       }
-      // Refresh auth state in-place, then navigate without a hard reload
-      await utils.auth.me.invalidate();
+      // Wait for auth state to be confirmed before navigating — no hard reload, no flash
+      await utils.auth.me.refetch();
       const params = new URLSearchParams(window.location.search);
       const returnTo = params.get("returnTo") || "/dashboard";
       setLocation(returnTo);
