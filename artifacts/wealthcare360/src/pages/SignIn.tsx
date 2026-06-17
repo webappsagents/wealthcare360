@@ -6,12 +6,14 @@ import { useState } from "react";
 import { useLocation } from "wouter";
 import { motion } from "framer-motion";
 import { Eye, EyeOff, ChevronLeft, Fingerprint } from "lucide-react";
+import { trpc } from "@/lib/trpc";
 
 const LOGO_URL = "https://d2xsxph8kpxj0f.cloudfront.net/310519663371093544/kc2fNgVHt3C36CX4a6MXzp/WealthCare-Logoofficial_e83533c9.png";
 const SPLASH_BG = "https://d2xsxph8kpxj0f.cloudfront.net/310519663371093544/kc2fNgVHt3C36CX4a6MXzp/splash-screen-VVHYBPdMV47QGQ2wsSk6vg.webp";
 
 export default function SignIn() {
   const [, setLocation] = useLocation();
+  const utils = trpc.useUtils();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -38,10 +40,11 @@ export default function SignIn() {
         setError(data.error || "Sign in failed. Please try again.");
         return;
       }
-      // Read returnTo from query string if present
+      // Refresh auth state in-place, then navigate without a hard reload
+      await utils.auth.me.invalidate();
       const params = new URLSearchParams(window.location.search);
       const returnTo = params.get("returnTo") || "/dashboard";
-      window.location.href = returnTo;
+      setLocation(returnTo);
     } catch {
       setError("Network error. Please check your connection.");
     } finally {

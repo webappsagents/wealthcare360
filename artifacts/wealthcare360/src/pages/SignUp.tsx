@@ -134,7 +134,7 @@ export default function SignUp() {
         wantsFitness: selectedGoals.includes("health"),
         incomeRange: incomeRange || undefined,
       });
-      window.location.href = "/onboarding-setup";
+      setLocation("/onboarding-setup");
     } catch {
       setSubmitError("Network error. Please check your connection.");
     } finally {
